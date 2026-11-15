@@ -1145,6 +1145,8 @@ class ScratchpadCanvas {
 
 // === 應用程式主控制器 ===
 
+const STORAGE_KEY_CONFIG = 'gifted_s_math_config';
+
 class MathApp {
   constructor() {
     this.timer = new QuizTimer();
@@ -1171,12 +1173,125 @@ class MathApp {
     this.questionStartTime = 0;
     this.isLocked = false;
 
+    this.loadConfig();
     this.checkUrlParams();
     this.initDOM();
     this.bindEvents();
     this.initCanvas();
-    this.updateModeUI();
+    this.applyConfigToUI();
     this.renderHistoryPreview();
+  }
+
+  loadConfig() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
+      if (saved) {
+        this.config = Object.assign(this.config, JSON.parse(saved));
+      }
+    } catch (e) {
+      console.warn('Failed to load math config:', e);
+    }
+  }
+
+  saveConfig(showAlert = false) {
+    try {
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(this.config));
+    } catch (e) {
+      console.warn('Failed to save math config:', e);
+    }
+
+    if (showAlert) {
+      sound.playTap();
+      if (this.btnSaveMathConfig) {
+        this.btnSaveMathConfig.classList.add('saved');
+        this.btnSaveMathConfig.innerHTML = '<span>✅ 設定已儲存！下次開啟將自動套用此設定</span>';
+      }
+      if (this.saveMathConfigMsg) {
+        this.saveMathConfigMsg.style.display = 'inline-flex';
+      }
+      clearTimeout(this.saveConfigTimeout);
+      this.saveConfigTimeout = setTimeout(() => {
+        if (this.btnSaveMathConfig) {
+          this.btnSaveMathConfig.classList.remove('saved');
+          this.btnSaveMathConfig.innerHTML = '<span>💾 儲存這次設定</span>';
+        }
+        if (this.saveMathConfigMsg) {
+          this.saveMathConfigMsg.style.display = 'none';
+        }
+      }, 3000);
+    }
+  }
+
+  applyConfigToUI() {
+    this.updateModeUI();
+
+    // 更新各 pill group
+    document.querySelectorAll('.opt-pill-group').forEach(group => {
+      const field = group.dataset.field;
+      const curVal = this.config[field];
+      const pills = group.querySelectorAll('.opt-pill');
+      const inputWrap = group.parentElement ? group.parentElement.querySelector('.custom-input-wrap') : null;
+
+      let matched = false;
+      pills.forEach(pill => {
+        const val = pill.dataset.val;
+        if (val !== 'custom') {
+          const isNum = (field === 'questionCount' || field === 'totalTime' || field === 'timerSeconds');
+          const isMatch = isNum ? (parseInt(val, 10) === curVal) : (String(val) === String(curVal));
+          if (isMatch) {
+            pill.classList.add('active');
+            matched = true;
+          } else {
+            pill.classList.remove('active');
+          }
+        }
+      });
+
+      if (!matched) {
+        // 自訂
+        const customPill = Array.from(pills).find(p => p.dataset.val === 'custom');
+        if (customPill) {
+          pills.forEach(p => p.classList.remove('active'));
+          customPill.classList.add('active');
+          if (inputWrap) inputWrap.style.display = 'flex';
+        }
+      } else {
+        if (inputWrap) inputWrap.style.display = 'none';
+      }
+    });
+
+    // 填回自訂輸入框的值
+    const customCountInput = document.getElementById('custom-count-input');
+    if (customCountInput && this.config.questionCount) {
+      customCountInput.value = this.config.questionCount;
+    }
+    const customTotalTimeInput = document.getElementById('custom-total-time-input');
+    const customTotalTimeUnit = document.getElementById('custom-total-time-unit');
+    const customTotalTimeHint = document.getElementById('custom-total-time-hint');
+    if (customTotalTimeInput && this.config.totalTime !== undefined) {
+      if (this.config.totalTime % 60 === 0 && this.config.totalTime > 0) {
+        customTotalTimeInput.value = this.config.totalTime / 60;
+        if (customTotalTimeUnit) customTotalTimeUnit.value = 'min';
+      } else {
+        customTotalTimeInput.value = this.config.totalTime;
+        if (customTotalTimeUnit) customTotalTimeUnit.value = 'sec';
+      }
+      if (customTotalTimeHint) {
+        customTotalTimeHint.textContent = `(即 ${this.config.totalTime} 秒)`;
+      }
+    }
+    const customTimeInput = document.getElementById('custom-time-input');
+    if (customTimeInput && this.config.timerSeconds !== undefined) {
+      customTimeInput.value = this.config.timerSeconds;
+    }
+
+    // 更新 Apple Pencil 按鈕狀態
+    if (this.btnPenOnly) {
+      this.btnPenOnly.classList.toggle('active', !!this.config.penOnly);
+    }
+    if (this.canvas) {
+      this.canvas.setPenOnly(!!this.config.penOnly);
+    }
   }
 
   checkUrlParams() {
@@ -1260,6 +1375,10 @@ class MathApp {
     // 頂部按鈕
     this.btnPenOnly = document.getElementById('btn-pen-only');
     this.btnMute = document.getElementById('btn-mute');
+
+    // 設定儲存按鈕
+    this.btnSaveMathConfig = document.getElementById('btn-save-math-config');
+    this.saveMathConfigMsg = document.getElementById('save-math-config-msg');
   }
 
   initCanvas() {
@@ -1295,6 +1414,7 @@ class MathApp {
         sound.playTap();
         this.config.mode = tab.dataset.mode;
         this.updateModeUI();
+        this.saveConfig(false);
       });
     });
 
@@ -1321,6 +1441,7 @@ class MathApp {
             if (field === 'digitMode') this.config.digitMode = val;
             if (field === 'operation') this.config.operation = val;
             if (field === 'regroupMode') this.config.regroupMode = val;
+            this.saveConfig(false);
           }
         });
       });
@@ -1331,7 +1452,10 @@ class MathApp {
     if (customCountInput) {
       customCountInput.addEventListener('input', (e) => {
         const val = parseInt(e.target.value, 10);
-        if (val > 0) this.config.questionCount = Math.min(100, val);
+        if (val > 0) {
+          this.config.questionCount = Math.min(100, val);
+          this.saveConfig(false);
+        }
       });
     }
 
@@ -1348,6 +1472,7 @@ class MathApp {
       if (customTotalTimeHint) {
         customTotalTimeHint.textContent = `(即 ${sec} 秒)`;
       }
+      this.saveConfig(false);
     };
     if (customTotalTimeInput) {
       customTotalTimeInput.addEventListener('input', updateTotalTimeFromCustom);
@@ -1361,13 +1486,24 @@ class MathApp {
     if (customTimeInput) {
       customTimeInput.addEventListener('input', (e) => {
         const val = parseInt(e.target.value, 10);
-        if (val >= 0) this.config.timerSeconds = Math.min(300, val);
+        if (val >= 0) {
+          this.config.timerSeconds = Math.min(300, val);
+          this.saveConfig(false);
+        }
+      });
+    }
+
+    // 儲存設定按鈕
+    if (this.btnSaveMathConfig) {
+      this.btnSaveMathConfig.addEventListener('click', () => {
+        this.saveConfig(true);
       });
     }
 
     // 開始測驗按鈕
     document.getElementById('btn-start').addEventListener('click', () => {
       sound.playTap();
+      this.saveConfig(false);
       this.startQuiz();
     });
 
@@ -1381,6 +1517,7 @@ class MathApp {
     document.getElementById('btn-settings').addEventListener('click', () => {
       sound.playTap();
       this.showScreen('setup');
+      this.applyConfigToUI();
     });
 
     // 靜音切換
@@ -1401,6 +1538,7 @@ class MathApp {
         if (this.canvas) {
           this.canvas.setPenOnly(this.config.penOnly);
         }
+        this.saveConfig(false);
       });
     }
 

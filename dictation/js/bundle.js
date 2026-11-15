@@ -1565,8 +1565,8 @@ class AppController {
       });
     }
 
-    // 執行儲存的統一函式
-    const doSave = () => {
+    // 執行儲存的統一函式 (silent = true 時不彈出按鈕動畫提示，適合即時自動記憶)
+    const doSave = (showAlert = true) => {
       // 1. 處理倒數時間 (允許輸入自訂數字，限制在 5 ~ 300 秒)
       if (inputTimer) {
         let sec = parseInt(inputTimer.value, 10);
@@ -1598,28 +1598,42 @@ class AppController {
       });
 
       // 5. 提示使用者「設定已儲存」
-      if (btnSaveSettings) {
-        btnSaveSettings.innerHTML = '<span>✅ 設定已儲存！</span>';
-        btnSaveSettings.style.background = 'linear-gradient(135deg, #059669, #10b981)';
-      }
-      if (saveMsg) {
-        saveMsg.style.display = 'flex';
-      }
-
-      setTimeout(() => {
+      if (showAlert) {
+        sound.playSuccess?.() || sound.playTap?.();
         if (btnSaveSettings) {
-          btnSaveSettings.innerHTML = '<span>💾 儲存設定</span>';
-          btnSaveSettings.style.background = 'linear-gradient(135deg, #16a34a, #15803d)';
+          btnSaveSettings.innerHTML = '<span>✅ 設定已儲存！下次開啟將接續上一次設定</span>';
+          btnSaveSettings.style.background = 'linear-gradient(135deg, #059669, #10b981)';
         }
         if (saveMsg) {
-          saveMsg.style.display = 'none';
+          saveMsg.innerHTML = '<span>✅ 設定已成功儲存！下次開啟將自動接續此設定。</span>';
+          saveMsg.style.display = 'flex';
         }
-      }, 2000);
+
+        setTimeout(() => {
+          if (btnSaveSettings) {
+            btnSaveSettings.innerHTML = '<span>💾 儲存這次設定</span>';
+            btnSaveSettings.style.background = 'linear-gradient(135deg, #16a34a, #15803d)';
+          }
+          if (saveMsg) {
+            saveMsg.style.display = 'none';
+          }
+        }, 2500);
+      }
     };
 
-    // 點擊「儲存設定」按鈕
+    // 項目變動時自動即時記憶設定
+    [selectGridSize, selectGridType, checkReplay, checkRandom, selectRate, selectVolume, checkPenOnly, selectVoice].forEach(el => {
+      if (el) {
+        el.addEventListener('change', () => doSave(false));
+      }
+    });
+    if (inputTimer) {
+      inputTimer.addEventListener('change', () => doSave(false));
+    }
+
+    // 點擊「儲存這次設定」按鈕
     if (btnSaveSettings) {
-      btnSaveSettings.addEventListener('click', doSave);
+      btnSaveSettings.addEventListener('click', () => doSave(true));
     }
 
     // 在倒數秒數輸入框按 Enter 亦可快速儲存

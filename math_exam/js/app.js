@@ -65,6 +65,8 @@ class MathExamController {
     this.selectStartOrder = document.getElementById('start-order-select');
     this.selectStartTimer = document.getElementById('start-timer-select');
     this.btnStartExam = document.getElementById('btn-start-exam');
+    this.btnSaveStartSettings = document.getElementById('btn-save-start-settings');
+    this.saveStartSettingsMsg = document.getElementById('save-start-settings-msg');
     this.btnViewRecordsDirect = document.getElementById('btn-view-records-direct');
 
     // 視圖 2: 測驗作答 (Quiz)
@@ -160,9 +162,23 @@ class MathExamController {
 
     if (this.selectStartCount) {
       this.selectStartCount.value = this.settings.defaultCount || '20';
+      if (this.selectStartCount.value === 'custom') {
+        if (this.customCountWrap) this.customCountWrap.style.display = 'flex';
+        if (this.customCountInput && this.settings.customCount) {
+          this.customCountInput.value = this.settings.customCount;
+        }
+      } else {
+        if (this.customCountWrap) this.customCountWrap.style.display = 'none';
+      }
     }
     if (this.selectStartTimer) {
       this.selectStartTimer.value = this.settings.defaultTimer || 'none';
+    }
+    if (this.selectStartOrder && this.settings.defaultOrder) {
+      this.selectStartOrder.value = this.settings.defaultOrder;
+    }
+    if (this.selectStartBank && this.settings.defaultBankId) {
+      this.selectStartBank.value = this.settings.defaultBankId;
     }
   }
 
@@ -179,6 +195,53 @@ class MathExamController {
       alert('✅ 設定已成功儲存！');
     } catch (e) {
       console.error('Failed to save settings:', e);
+    }
+  }
+
+  saveStartSettings(showAlert = true) {
+    if (this.selectStartCount) {
+      this.settings.defaultCount = this.selectStartCount.value;
+      if (this.selectStartCount.value === 'custom' && this.customCountInput) {
+        this.settings.customCount = parseInt(this.customCountInput.value, 10) || 15;
+      }
+    }
+    if (this.selectStartTimer) {
+      this.settings.defaultTimer = this.selectStartTimer.value;
+    }
+    if (this.selectStartOrder) {
+      this.settings.defaultOrder = this.selectStartOrder.value;
+    }
+    if (this.selectStartBank) {
+      this.settings.defaultBankId = this.selectStartBank.value;
+      bankManager.setActiveBank(this.selectStartBank.value);
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(this.settings));
+      if (showAlert) {
+        sound.playCorrect();
+        if (this.btnSaveStartSettings) {
+          this.btnSaveStartSettings.innerHTML = '<span>✅ 設定已儲存！下次開啟將自動套用此設定</span>';
+          this.btnSaveStartSettings.style.borderColor = '#10b981';
+          this.btnSaveStartSettings.style.color = '#059669';
+        }
+        if (this.saveStartSettingsMsg) {
+          this.saveStartSettingsMsg.style.display = 'inline-flex';
+        }
+        clearTimeout(this.saveStartSettingsTimeout);
+        this.saveStartSettingsTimeout = setTimeout(() => {
+          if (this.btnSaveStartSettings) {
+            this.btnSaveStartSettings.innerHTML = '<span>💾 儲存這次設定</span>';
+            this.btnSaveStartSettings.style.borderColor = '#2563eb';
+            this.btnSaveStartSettings.style.color = '#2563eb';
+          }
+          if (this.saveStartSettingsMsg) {
+            this.saveStartSettingsMsg.style.display = 'none';
+          }
+        }, 3000);
+      }
+    } catch (e) {
+      console.error('Failed to save start settings:', e);
     }
   }
 
@@ -211,7 +274,11 @@ class MathExamController {
       const opt = document.createElement('option');
       opt.value = bank.id;
       opt.textContent = `${bank.name} (${bank.problems ? bank.problems.length : 0}題)`;
-      if (activeBank && bank.id === activeBank.id) {
+      if (this.settings.defaultBankId) {
+        if (bank.id === this.settings.defaultBankId) {
+          opt.selected = true;
+        }
+      } else if (activeBank && bank.id === activeBank.id) {
         opt.selected = true;
       }
       this.selectStartBank.appendChild(opt);
@@ -219,6 +286,13 @@ class MathExamController {
   }
 
   bindEvents() {
+    // 儲存首頁這次設定按鈕
+    if (this.btnSaveStartSettings) {
+      this.btnSaveStartSettings.addEventListener('click', () => {
+        this.saveStartSettings(true);
+      });
+    }
+
     // 頂欄導覽分頁切換
     this.navBtns.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -260,6 +334,7 @@ class MathExamController {
     if (this.btnStartExam) {
       this.btnStartExam.addEventListener('click', () => {
         sound.playTap();
+        this.saveStartSettings(false);
         const bankId = this.selectStartBank.value;
         let count = this.selectStartCount.value;
         if (count === 'custom') {

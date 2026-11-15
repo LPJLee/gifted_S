@@ -1052,6 +1052,8 @@ class ExamAppController {
     this.selectStartOrder = document.getElementById('start-order-select');
     this.selectStartTimer = document.getElementById('start-timer-select');
     this.btnStartExam = document.getElementById('btn-start-exam');
+    this.btnSaveStartSettings = document.getElementById('btn-save-start-settings');
+    this.saveStartSettingsMsg = document.getElementById('save-start-settings-msg');
     this.btnViewRecordsDirect = document.getElementById('btn-view-records-direct');
 
     // 聽寫作答區 (Quiz)
@@ -1198,6 +1200,49 @@ class ExamAppController {
     }
   }
 
+  /**
+   * 儲存測驗首頁 (view-start) 的題庫、題數、出題順序與計時模式設定
+   */
+  saveStartSettings(showAlert = false) {
+    if (this.selectStartBank && this.selectStartBank.value) {
+      bankManager.setActiveBank(this.selectStartBank.value);
+    }
+    if (this.selectStartCount) {
+      this.settings.defaultQuestionCount = this.selectStartCount.value;
+    }
+    if (this.selectStartOrder) {
+      this.settings.randomOrder = (this.selectStartOrder.value === 'random');
+    }
+    if (this.selectStartTimer) {
+      this.settings.timerMode = this.selectStartTimer.value;
+    }
+
+    this.saveSettings();
+
+    if (showAlert) {
+      sound.playSuccess();
+      if (this.btnSaveStartSettings) {
+        this.btnSaveStartSettings.innerHTML = '<span>✅ 設定已儲存！下次將接續此設定</span>';
+        this.btnSaveStartSettings.style.borderColor = '#10b981';
+        this.btnSaveStartSettings.style.color = '#059669';
+      }
+      if (this.saveStartSettingsMsg) {
+        this.saveStartSettingsMsg.style.display = 'inline-flex';
+      }
+      clearTimeout(this.startSaveMsgTimeout);
+      this.startSaveMsgTimeout = setTimeout(() => {
+        if (this.btnSaveStartSettings) {
+          this.btnSaveStartSettings.innerHTML = '<span>💾 儲存這次設定</span>';
+          this.btnSaveStartSettings.style.borderColor = '#6366f1';
+          this.btnSaveStartSettings.style.color = '#6366f1';
+        }
+        if (this.saveStartSettingsMsg) {
+          this.saveStartSettingsMsg.style.display = 'none';
+        }
+      }, 2500);
+    }
+  }
+
   applySettingsToUI() {
     let sizePx = '150px';
     if (this.settings.gridSize === 'compact') sizePx = '80px';
@@ -1307,9 +1352,23 @@ class ExamAppController {
     if (this.btnStartExam) {
       this.btnStartExam.addEventListener('click', () => {
         sound.playTap();
+        this.saveStartSettings(false);
         this.startNewExam();
       });
     }
+    if (this.btnSaveStartSettings) {
+      this.btnSaveStartSettings.addEventListener('click', () => {
+        this.saveStartSettings(true);
+      });
+    }
+    // 測驗首頁下拉選單變更時即時自動記憶
+    [this.selectStartBank, this.selectStartCount, this.selectStartOrder, this.selectStartTimer].forEach(el => {
+      if (el) {
+        el.addEventListener('change', () => {
+          this.saveStartSettings(false);
+        });
+      }
+    });
     if (this.btnViewRecordsDirect) {
       this.btnViewRecordsDirect.addEventListener('click', () => {
         sound.playTap();
