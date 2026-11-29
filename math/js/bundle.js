@@ -474,7 +474,11 @@ class QuizTimer {
     this.totalSeconds = 0;
     this.remainingSeconds = 0;
     this.elapsedSeconds = 0;
+    this.overtimeSeconds = 0;
     this.isCountdown = true;
+    this.allowOvertime = false;
+    this.isOvertime = false;
+    this.timeoutTriggered = false;
     this.isRunning = false;
     this.startTime = null;
 
@@ -490,14 +494,19 @@ class QuizTimer {
    * @param {Function} onTick (state) => {}
    * @param {Function} onWarning (rem) => {}
    * @param {Function} onTimeout () => {}
+   * @param {boolean} allowOvertime 倒數歸零後是否繼續計算超時時間
    */
-  start(seconds, onTick, onWarning, onTimeout) {
+  start(seconds, onTick, onWarning, onTimeout, allowOvertime = false) {
     this.stop();
 
     this.totalSeconds = Math.max(0, parseInt(seconds, 10) || 0);
     this.isCountdown = this.totalSeconds > 0;
+    this.allowOvertime = !!allowOvertime && this.isCountdown;
     this.remainingSeconds = this.totalSeconds;
     this.elapsedSeconds = 0;
+    this.overtimeSeconds = 0;
+    this.isOvertime = false;
+    this.timeoutTriggered = false;
     this.onTick = onTick;
     this.onWarning = onWarning;
     this.onTimeout = onTimeout;
@@ -515,26 +524,49 @@ class QuizTimer {
       const diffSec = Math.floor((now - this.startTime) / 1000);
 
       if (this.isCountdown) {
-        this.remainingSeconds = Math.max(0, this.totalSeconds - diffSec);
-        this.elapsedSeconds = this.totalSeconds - this.remainingSeconds;
+        if (diffSec < this.totalSeconds) {
+          this.remainingSeconds = this.totalSeconds - diffSec;
+          this.elapsedSeconds = diffSec;
+          this.isOvertime = false;
+          this.overtimeSeconds = 0;
 
-        // 最後 3 秒觸發警告
-        if (this.remainingSeconds <= 3 && this.remainingSeconds > 0) {
-          if (!this.warned.has(this.remainingSeconds)) {
-            this.warned.add(this.remainingSeconds);
-            if (this.onWarning) this.onWarning(this.remainingSeconds);
+          // 最後 3 秒觸發警告
+          if (this.remainingSeconds <= 3 && this.remainingSeconds > 0) {
+            if (!this.warned.has(this.remainingSeconds)) {
+              this.warned.add(this.remainingSeconds);
+              if (this.onWarning) this.onWarning(this.remainingSeconds);
+            }
           }
-        }
 
-        this.emitTick();
+          this.emitTick();
+        } else {
+          this.remainingSeconds = 0;
+          this.elapsedSeconds = diffSec;
 
-        if (this.remainingSeconds <= 0) {
-          this.stop();
-          if (this.onTimeout) this.onTimeout();
+          if (this.allowOvertime) {
+            this.overtimeSeconds = Math.max(0, diffSec - this.totalSeconds);
+            this.isOvertime = this.overtimeSeconds > 0;
+
+            if (!this.timeoutTriggered) {
+              this.timeoutTriggered = true;
+              this.emitTick();
+              if (this.onTimeout) this.onTimeout();
+            } else {
+              this.emitTick();
+            }
+          } else {
+            this.isOvertime = false;
+            this.overtimeSeconds = 0;
+            this.emitTick();
+            this.stop();
+            if (this.onTimeout) this.onTimeout();
+          }
         }
       } else {
         // 不限時正向計時
         this.elapsedSeconds = diffSec;
+        this.isOvertime = false;
+        this.overtimeSeconds = 0;
         this.emitTick();
       }
     }, 200);
@@ -547,13 +579,24 @@ class QuizTimer {
       ? (this.remainingSeconds / this.totalSeconds) * 100
       : 100;
 
+    let formatted;
+    if (this.isOvertime) {
+      formatted = '+' + this.formatTime(this.overtimeSeconds);
+    } else if (this.isCountdown) {
+      formatted = this.formatTime(this.remainingSeconds);
+    } else {
+      formatted = this.formatTime(this.elapsedSeconds);
+    }
+
     this.onTick({
       isCountdown: this.isCountdown,
+      isOvertime: this.isOvertime,
       total: this.totalSeconds,
       remaining: this.remainingSeconds,
       elapsed: this.elapsedSeconds,
+      overtime: this.overtimeSeconds,
       percent: Math.max(0, Math.min(100, percent)),
-      formatted: this.formatTime(this.isCountdown ? this.remainingSeconds : this.elapsedSeconds)
+      formatted
     });
   }
 
@@ -1322,6 +1365,9 @@ class MathApp {
     this.progressFill = document.getElementById('progress-fill');
     this.timerDisplay = document.getElementById('timer-display');
     this.timerBox = document.getElementById('timer-box');
+    this.quizOvertimeBanner = document.getElementById('quiz-overtime-banner');
+    this.quizOvertimeLimit = document.getElementById('quiz-overtime-limit');
+    this.quizOvertimeElapsed = document.getElementById('quiz-overtime-elapsed');
     this.problemFormula = document.getElementById('problem-formula');
     this.answerDisplay = document.getElementById('answer-display');
 
@@ -1333,7 +1379,12 @@ class MathApp {
     this.btnQuizReview = document.getElementById('btn-quiz-review');
 
     // 總時長交卷前總覽核對畫面元件
+    this.reviewTimerBox = document.getElementById('review-timer-box');
+    this.reviewTimerLabel = document.getElementById('review-timer-label');
     this.reviewTimerDisplay = document.getElementById('review-timer-display');
+    this.reviewOvertimeBanner = document.getElementById('review-overtime-banner');
+    this.reviewOvertimeLimit = document.getElementById('review-overtime-limit');
+    this.reviewOvertimeElapsed = document.getElementById('review-overtime-elapsed');
     this.reviewAnsweredStat = document.getElementById('review-answered-stat');
     this.reviewUnansweredAlert = document.getElementById('review-unanswered-alert');
     this.reviewUnansweredCount = document.getElementById('review-unanswered-count');
@@ -1343,8 +1394,12 @@ class MathApp {
 
     // 結算區
     this.finalScore = document.getElementById('final-score');
+    this.resultOvertimeBanner = document.getElementById('result-overtime-banner');
+    this.resultOvertimeDetail = document.getElementById('result-overtime-detail');
     this.statCorrect = document.getElementById('stat-correct');
+    this.statItemTime = document.getElementById('stat-item-time');
     this.statTime = document.getElementById('stat-time');
+    this.statTimeSub = document.getElementById('stat-time-sub');
     this.statAvgTime = document.getElementById('stat-avg-time');
     this.reviewList = document.getElementById('review-list');
     this.btnResultHistory = document.getElementById('btn-result-history');
@@ -1756,9 +1811,16 @@ class MathApp {
     this.isLocked = false;
     this.quizStartTime = Date.now();
 
-    // 依模式更新導航列顯隱
+    // 依模式更新導航列顯隱與重置超時提示狀態
     if (this.examNavBar) {
       this.examNavBar.style.display = (this.config.mode === 'exam') ? 'flex' : 'none';
+    }
+    this.timerBox.classList.remove('warning', 'overtime');
+    if (this.quizOvertimeBanner) this.quizOvertimeBanner.style.display = 'none';
+    if (this.reviewOvertimeBanner) this.reviewOvertimeBanner.style.display = 'none';
+    if (this.reviewTimerBox) this.reviewTimerBox.classList.remove('overtime');
+    if (this.reviewTimerLabel) {
+      this.reviewTimerLabel.textContent = (this.config.totalTime > 0) ? '⏱️ 總剩餘時間' : '⏱️ 已用時間';
     }
 
     if (this.config.mode === 'exam') {
@@ -1771,16 +1833,33 @@ class MathApp {
   }
 
   startTotalTimer() {
-    this.timerBox.classList.remove('warning');
+    this.timerBox.classList.remove('warning', 'overtime');
     const totalSec = this.config.totalTime;
+    const limitFormatted = this.timer.formatTime(totalSec);
+    if (this.quizOvertimeLimit) this.quizOvertimeLimit.textContent = limitFormatted;
+    if (this.reviewOvertimeLimit) this.reviewOvertimeLimit.textContent = limitFormatted;
 
     this.timer.start(
       totalSec,
       (state) => {
-        const timeStr = state.isCountdown ? state.formatted : state.formatted;
-        this.timerDisplay.textContent = timeStr;
-        if (this.reviewTimerDisplay) {
-          this.reviewTimerDisplay.textContent = timeStr;
+        if (state.isOvertime || (state.isCountdown && this.timer.timeoutTriggered)) {
+          this.timerBox.classList.remove('warning');
+          this.timerBox.classList.add('overtime');
+          const otStr = state.isOvertime ? state.formatted : '+00:00';
+          this.timerDisplay.textContent = `超時 ${otStr}`;
+          if (this.quizOvertimeBanner) this.quizOvertimeBanner.style.display = 'block';
+          if (this.quizOvertimeElapsed) this.quizOvertimeElapsed.textContent = otStr;
+
+          if (this.reviewTimerBox) this.reviewTimerBox.classList.add('overtime');
+          if (this.reviewTimerLabel) this.reviewTimerLabel.textContent = '⏰ 已超時';
+          if (this.reviewTimerDisplay) this.reviewTimerDisplay.textContent = otStr;
+          if (this.reviewOvertimeBanner) this.reviewOvertimeBanner.style.display = 'block';
+          if (this.reviewOvertimeElapsed) this.reviewOvertimeElapsed.textContent = otStr;
+        } else {
+          this.timerDisplay.textContent = state.formatted;
+          if (this.reviewTimerDisplay) {
+            this.reviewTimerDisplay.textContent = state.formatted;
+          }
         }
       },
       (rem) => {
@@ -1789,15 +1868,20 @@ class MathApp {
       },
       () => {
         this.handleExamTimeout();
-      }
+      },
+      totalSec > 0 // 總時長模式允許超時繼續完成並標記超時
     );
   }
 
   handleExamTimeout() {
     sound.playTimeout();
     this.saveCurrentQuestionState();
-    alert('⏱️ 測驗總時間已到！即將進入作答總覽核對。');
-    this.enterExamReview();
+    this.timerBox.classList.remove('warning');
+    this.timerBox.classList.add('overtime');
+    if (this.quizOvertimeBanner) this.quizOvertimeBanner.style.display = 'block';
+    if (this.reviewTimerBox) this.reviewTimerBox.classList.add('overtime');
+    if (this.reviewTimerLabel) this.reviewTimerLabel.textContent = '⏰ 已超時';
+    if (this.reviewOvertimeBanner) this.reviewOvertimeBanner.style.display = 'block';
   }
 
   renderExamPillStrip() {
@@ -2089,6 +2173,14 @@ class MathApp {
     this.renderResultScreen(totalTimeSec);
   }
 
+  formatDurationChinese(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    if (s < 60) return `${s}秒`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}分${rem.toString().padStart(2, '0')}秒`;
+  }
+
   // === 結算畫面渲染 (兩種模式通用) ===
   renderResultScreen(totalTimeSec) {
     this.showScreen('result');
@@ -2098,10 +2190,41 @@ class MathApp {
     const scorePct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
     const avgTimeSec = total > 0 ? (totalTimeSec / total).toFixed(1) : 0;
 
+    const timeLimitSec = (this.config.mode === 'exam' && this.config.totalTime > 0) ? this.config.totalTime : 0;
+    const isOvertime = timeLimitSec > 0 && totalTimeSec > timeLimitSec;
+    const overtimeSec = isOvertime ? (totalTimeSec - timeLimitSec) : 0;
+
     this.finalScore.textContent = `${scorePct} 分`;
     this.statCorrect.textContent = `${correctCount} / ${total}`;
-    this.statTime.textContent = `${totalTimeSec} 秒`;
+    this.statTime.textContent = totalTimeSec >= 60 ? this.formatDurationChinese(totalTimeSec) : `${totalTimeSec} 秒`;
     this.statAvgTime.textContent = `${avgTimeSec} 秒`;
+
+    // 超時特別標示
+    if (isOvertime) {
+      if (this.resultOvertimeBanner) this.resultOvertimeBanner.style.display = 'flex';
+      if (this.resultOvertimeDetail) {
+        this.resultOvertimeDetail.textContent =
+          `設定時間 ${this.formatDurationChinese(timeLimitSec)}，實際用時 ${this.formatDurationChinese(totalTimeSec)}（已超時 +${this.formatDurationChinese(overtimeSec)}）`;
+      }
+      if (this.statItemTime) this.statItemTime.classList.add('is-overtime');
+      if (this.statTimeSub) {
+        this.statTimeSub.className = 'stat-sub-note overtime';
+        this.statTimeSub.textContent = `⚠️ 超時 +${this.formatDurationChinese(overtimeSec)} (限${this.formatDurationChinese(timeLimitSec)})`;
+        this.statTimeSub.style.display = 'block';
+      }
+    } else if (timeLimitSec > 0) {
+      if (this.resultOvertimeBanner) this.resultOvertimeBanner.style.display = 'none';
+      if (this.statItemTime) this.statItemTime.classList.remove('is-overtime');
+      if (this.statTimeSub) {
+        this.statTimeSub.className = 'stat-sub-note ontime';
+        this.statTimeSub.textContent = `✅ 限時 ${this.formatDurationChinese(timeLimitSec)} 內完成`;
+        this.statTimeSub.style.display = 'block';
+      }
+    } else {
+      if (this.resultOvertimeBanner) this.resultOvertimeBanner.style.display = 'none';
+      if (this.statItemTime) this.statItemTime.classList.remove('is-overtime');
+      if (this.statTimeSub) this.statTimeSub.style.display = 'none';
+    }
 
     if (scorePct === 100) {
       sound.playFanfare();
@@ -2110,7 +2233,7 @@ class MathApp {
     }
 
     const modeLabel = this.config.mode === 'exam'
-      ? `總時長(${this.config.totalTime > 0 ? Math.round(this.config.totalTime / 60) + '分' : '不限時'})`
+      ? `總時長(${this.config.totalTime > 0 ? this.formatDurationChinese(this.config.totalTime) : '不限時'})`
       : `速算(${this.config.timerSeconds > 0 ? this.config.timerSeconds + '秒' : '不限時'})`;
 
     const historyItem = {
@@ -2121,6 +2244,9 @@ class MathApp {
       correctCount: correctCount,
       totalCount: total,
       totalTimeSec: totalTimeSec,
+      timeLimitSec: timeLimitSec,
+      isOvertime: isOvertime,
+      overtimeSec: overtimeSec,
       avgTimeSec: parseFloat(avgTimeSec),
       digitMode: this.config.digitMode,
       digitModeLabel: this.getDigitModeLabel(this.config.digitMode),
@@ -2276,6 +2402,11 @@ class MathApp {
     else if (item.score >= 80) scoreClass = 'hist-score-high';
     else if (item.score < 60) scoreClass = 'hist-score-low';
 
+    const timeDisplay = this.formatDurationChinese(item.totalTimeSec);
+    const overtimeBadge = item.isOvertime
+      ? `<span class="hist-overtime-badge">⏰ 超時 +${this.formatDurationChinese(item.overtimeSec)}</span>`
+      : '';
+
     el.innerHTML = `
       <div class="history-item-left">
         <div class="history-meta-row">
@@ -2283,7 +2414,7 @@ class MathApp {
           <span class="history-tag">${item.modeSummary || item.digitModeLabel || '數學運算'}</span>
         </div>
         <div class="history-detail-text">
-          答對 <strong>${item.correctCount} / ${item.totalCount}</strong> 題（耗時 ${item.totalTimeSec} 秒）
+          答對 <strong>${item.correctCount} / ${item.totalCount}</strong> 題（耗時 <strong style="${item.isOvertime ? 'color:#dc2626;' : ''}">${timeDisplay}</strong>）${overtimeBadge}
         </div>
       </div>
       <div class="history-item-right">

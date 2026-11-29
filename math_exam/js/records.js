@@ -38,7 +38,7 @@ class RecordsManager {
     return [...this.records].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   }
 
-  addRecord({ bankName, totalCount, correctCount, wrongCount, score, timeSpentSec, items, wrongProblems }) {
+  addRecord({ bankName, totalCount, correctCount, wrongCount, score, timeSpentSec, timeLimitSec, isOvertime, overtimeSec, items, wrongProblems }) {
     const newRecord = {
       id: 'rec_math_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
       timestamp: Date.now(),
@@ -56,6 +56,9 @@ class RecordsManager {
       wrongCount: wrongCount,
       score: score,
       timeSpentSec: timeSpentSec || 0,
+      timeLimitSec: timeLimitSec || 0,
+      isOvertime: !!isOvertime,
+      overtimeSec: overtimeSec || 0,
       avgSpeedSec: totalCount > 0 ? (timeSpentSec / totalCount).toFixed(1) : '0',
       wrongProblems: (wrongProblems || []).map(wp => {
         const uAns = (wp.userAnswer !== undefined && wp.userAnswer !== null && String(wp.userAnswer).trim() !== '')

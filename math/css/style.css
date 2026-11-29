@@ -339,6 +339,25 @@ body {
   animation: pulseWarning 0.8s infinite;
 }
 
+.timer-box.overtime {
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+  animation: pulseWarning 1.2s infinite;
+}
+
+.quiz-overtime-banner {
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin-top: 8px;
+}
+
 @keyframes pulseWarning {
   0% { transform: scale(1); }
   50% { transform: scale(1.05); }
@@ -613,6 +632,94 @@ body {
   font-weight: 800;
   color: #1e293b;
   margin-top: 2px;
+}
+
+.stat-item.is-overtime {
+  background: #fef2f2;
+  border-color: #f87171;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12);
+}
+
+.stat-item.is-overtime .stat-label {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.stat-item.is-overtime .stat-val {
+  color: #dc2626;
+}
+
+.stat-sub-note {
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
+.stat-sub-note.overtime {
+  color: #dc2626;
+}
+
+.stat-sub-note.ontime {
+  color: #059669;
+}
+
+.result-overtime-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  border: 1.5px solid #f87171;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 10px 0 4px 0;
+  color: #991b1b;
+}
+
+.overtime-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 12px;
+  border-radius: 9999px;
+}
+
+.overtime-detail-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.hist-overtime-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-left: 4px;
+}
+
+.exam-review-timer-box.overtime {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+.exam-review-timer-box.overtime span {
+  color: #b91c1c;
+}
+
+.exam-review-timer-box.overtime .review-timer-val {
+  color: #dc2626 !important;
 }
 
 .result-actions {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gifted-math-exam-v3';
+const CACHE_NAME = 'gifted-math-exam-v4';
 const ASSETS = [
   './',
   './index.html',

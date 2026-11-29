@@ -143,6 +143,11 @@
           <!-- 由 JS 動態生成 [1] [2] ... [20] -->
         </div>
 
+        <!-- 超時警示條 -->
+        <div id="quiz-overtime-banner" class="overtime-banner" style="display: none;">
+          ⏰ 已超過設定時間（<span id="quiz-overtime-limit">03:00</span>），目前已超時 <strong id="quiz-overtime-elapsed">+00:00</strong>，仍可繼續完成後交卷
+        </div>
+
         <!-- 個別修改狀態提示條 (從總覽點修改時顯示) -->
         <div id="editing-banner" class="editing-banner">
           <span>✏️ 正在修改第 <span id="editing-q-num">1</span> 題，修改完成後點擊按鈕返回總覽</span>
@@ -208,6 +213,10 @@
           <div id="review-stat-badge" class="review-stat-badge">已完成：20 / 20 題</div>
         </div>
 
+        <div id="review-overtime-banner" class="overtime-banner" style="display: none;">
+          ⏰ 已超過設定時間（<span id="review-overtime-limit">03:00</span>），目前已超時 <strong id="review-overtime-elapsed">+00:00</strong>，確認後仍可交卷計分
+        </div>
+
         <div id="review-unanswered-alert" class="review-alert-card" style="display: none;">
           <span>⚠️ 尚有 <strong id="review-unanswered-count">0</strong> 題未填寫答案，請點擊黃色卡片進行補答！</span>
         </div>
@@ -234,6 +243,10 @@
           <div class="result-score-title">🏆 測驗成績結算</div>
           <div id="result-score-num" class="result-score-number">100 分</div>
           <p id="result-score-praise" class="result-score-praise">太棒了！滿分全對！🌟</p>
+          <div id="result-overtime-banner" class="result-overtime-banner" style="display: none;">
+            <span class="overtime-badge-pill">⏰ 已超過設定時間</span>
+            <span id="result-overtime-detail" class="overtime-detail-text">設定 3分00秒，實際用時 3分25秒（超時 +25秒）</span>
+          </div>
           <div class="result-stats-row">
             <span id="result-total-count" class="result-stat-item">共 20 題</span>
             <span id="result-correct-count" class="result-stat-item">答對 20 題</span>

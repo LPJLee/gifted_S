@@ -204,6 +204,11 @@
             </div>
           </div>
 
+          <!-- 超時提醒條 -->
+          <div id="quiz-overtime-banner" class="quiz-overtime-banner" style="display: none;">
+            ⏰ 已超過設定時間（<span id="quiz-overtime-limit">03:00</span>），目前已超時 <strong id="quiz-overtime-elapsed">+00:00</strong>，仍可繼續作答後交卷
+          </div>
+
           <!-- 題號快捷列與題目導航 (總時長測驗模式) -->
           <div id="exam-nav-bar" class="exam-nav-bar">
             <button id="btn-quiz-prev" class="exam-step-btn" type="button" title="上一題">◀ 上一題</button>
@@ -286,9 +291,13 @@
             <p>請確認每一題所填寫的答案，點擊任一題可直接返回修改或補填</p>
           </div>
           <div class="exam-review-timer-box" id="review-timer-box">
-            <span>⏱️ 總剩餘時間</span>
+            <span id="review-timer-label">⏱️ 總剩餘時間</span>
             <span id="review-timer-display" class="review-timer-val">03:00</span>
           </div>
+        </div>
+
+        <div id="review-overtime-banner" class="quiz-overtime-banner" style="display: none;">
+          ⏰ 已超過設定時間（<span id="review-overtime-limit">03:00</span>），目前已超時 <strong id="review-overtime-elapsed">+00:00</strong>，確認後仍可交卷計分
         </div>
 
         <div class="review-status-strip">
@@ -324,14 +333,19 @@
         <div class="score-hero">
           <div style="font-size: 15px; font-weight: 700; color: #047857; margin-bottom: 6px;">測驗完成！你的成績</div>
           <h1 id="final-score">100 分</h1>
+          <div id="result-overtime-banner" class="result-overtime-banner" style="display: none;">
+            <span class="overtime-badge-pill">⏰ 已超過設定時間</span>
+            <span id="result-overtime-detail" class="overtime-detail-text">設定 3分00秒，實際用時 3分25秒（超時 +25秒）</span>
+          </div>
           <div class="score-stats-grid">
             <div class="stat-item">
               <div class="stat-label">答對題數</div>
               <div id="stat-correct" class="stat-val">10 / 10</div>
             </div>
-            <div class="stat-item">
+            <div class="stat-item" id="stat-item-time">
               <div class="stat-label">總耗時</div>
               <div id="stat-time" class="stat-val">85 秒</div>
+              <div id="stat-time-sub" class="stat-sub-note" style="display: none;"></div>
             </div>
             <div class="stat-item">
               <div class="stat-label">平均作答時間</div>
