@@ -1,5 +1,10 @@
 /**
  * Web Speech API 國語發音模組 (支援 iPad Safari 原生 zh-TW 高品質臺灣語音)
+ * 已針對 iPadOS 最佳化：
+ * 1. 優先挑選 優質 (Premium) > 進階/增強 (Enhanced/Natural/Siri) > 一般 zh-TW 語音
+ * 2. 修正 cancel() 後立即 speak() 導致開頭第一個字吃音／截斷的問題
+ * 3. 支援更廣的語速範圍 (0.35 ~ 1.5)，讓 iPad 上的語速差異明顯可辨
+ * 4. 支援「自動連唸兩次（標準 → 慢速）」模式，聽寫更清楚
  */
 class SpeechManager {
   constructor() {
@@ -7,10 +12,13 @@ class SpeechManager {
     this.voices = [];
     this.selectedVoiceURI = '';
     this.twVoice = null;
-    this.rate = 0.85; // 適中語速，適合聽寫
+    this.rate = 0.75; // 適合聽寫的預設稍慢語速
     this.volume = 1.0;
     this.pitch = 1.0;
+    this.repeatTwice = false;
     this.isSpeaking = false;
+    this._speakToken = 0;
+    this._pendingTimers = [];
 
     if (this.synth) {
       this.loadVoices();
@@ -54,14 +62,24 @@ class SpeechManager {
       );
     };
 
+    const scoreVoice = (v) => {
+      const n = (v.name || '').toLowerCase();
+      if (n.includes('premium') || n.includes('優質')) return 3;
+      if (
+        n.includes('enhanced') ||
+        n.includes('進階') ||
+        n.includes('增強') ||
+        n.includes('natural') ||
+        n.includes('siri')
+      ) return 2;
+      return 1;
+    };
+
     const twVoices = this.voices.filter(isTaiwanese);
 
     if (twVoices.length > 0) {
-      const premiumVoice = twVoices.find(v => {
-        const n = (v.name || '').toLowerCase();
-        return n.includes('siri') || n.includes('enhanced') || n.includes('增強') || n.includes('natural');
-      });
-      this.twVoice = premiumVoice || twVoices[0];
+      twVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+      this.twVoice = twVoices[0];
     } else {
       this.twVoice = this.voices.find(v => (v.lang || '').toLowerCase().startsWith('zh')) || null;
     }
@@ -84,56 +102,114 @@ class SpeechManager {
   }
 
   setRate(val) {
-    this.rate = Math.max(0.5, Math.min(1.5, parseFloat(val) || 0.85));
+    this.rate = Math.max(0.35, Math.min(1.5, parseFloat(val) || 0.75));
   }
 
   setVolume(val) {
     this.volume = Math.max(0.1, Math.min(1.0, parseFloat(val) || 1.0));
   }
 
-  speak(text, onStart, onEnd) {
+  setRepeatTwice(enabled) {
+    this.repeatTwice = !!enabled;
+  }
+
+  _schedule(fn, delayMs) {
+    const id = setTimeout(() => {
+      this._pendingTimers = this._pendingTimers.filter(t => t !== id);
+      fn();
+    }, delayMs);
+    this._pendingTimers.push(id);
+    return id;
+  }
+
+  _clearTimers() {
+    while (this._pendingTimers.length > 0) {
+      clearTimeout(this._pendingTimers.pop());
+    }
+  }
+
+  speak(text, onStart, onEnd, options = {}) {
     if (!this.synth) {
       if (onEnd) onEnd();
       return;
     }
 
+    const wasBusy = !!(this.synth.speaking || this.synth.pending);
     this.stop();
 
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = this.rate;
-    utter.volume = this.volume;
-    utter.pitch = this.pitch;
+    const token = this._speakToken;
+    const shouldRepeat = this.repeatTwice && !options.singlePlay;
+    const firstRate = this.rate;
+    const secondRate = Math.max(0.4, Number((this.rate - 0.12).toFixed(2)));
 
-    if (this.twVoice) {
-      utter.voice = this.twVoice;
-      utter.lang = this.twVoice.lang;
+    const speakOnce = (rateVal, notifyStart, afterEnd) => {
+      if (token !== this._speakToken) return;
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = rateVal;
+      utter.volume = this.volume;
+      utter.pitch = this.pitch;
+
+      if (this.twVoice) {
+        utter.voice = this.twVoice;
+        utter.lang = this.twVoice.lang;
+      } else {
+        utter.lang = 'zh-TW';
+      }
+
+      utter.onstart = () => {
+        if (token !== this._speakToken) return;
+        this.isSpeaking = true;
+        if (notifyStart && onStart) onStart();
+      };
+
+      utter.onend = () => {
+        if (token !== this._speakToken) return;
+        this.isSpeaking = false;
+        if (afterEnd) {
+          afterEnd();
+        } else if (onEnd) {
+          onEnd();
+        }
+      };
+
+      utter.onerror = () => {
+        if (token !== this._speakToken) return;
+        this.isSpeaking = false;
+        if (onEnd) onEnd();
+      };
+
+      this.synth.speak(utter);
+    };
+
+    const startPlayback = () => {
+      if (token !== this._speakToken) return;
+      if (shouldRepeat) {
+        speakOnce(firstRate, true, () => {
+          this._schedule(() => {
+            speakOnce(secondRate, false, null);
+          }, 650);
+        });
+      } else {
+        speakOnce(firstRate, true, null);
+      }
+    };
+
+    // iPadOS Safari 在 cancel() 後立刻 speak() 容易截斷開頭音節，稍作緩衝
+    if (wasBusy) {
+      this._schedule(startPlayback, 80);
     } else {
-      utter.lang = 'zh-TW';
+      startPlayback();
     }
-
-    utter.onstart = () => {
-      this.isSpeaking = true;
-      if (onStart) onStart();
-    };
-
-    utter.onend = () => {
-      this.isSpeaking = false;
-      if (onEnd) onEnd();
-    };
-
-    utter.onerror = (e) => {
-      this.isSpeaking = false;
-      if (onEnd) onEnd();
-    };
-
-    this.synth.speak(utter);
   }
 
   stop() {
-    if (this.synth) {
+    this._speakToken += 1;
+    this._clearTimers();
+    if (this.synth && (this.synth.speaking || this.synth.pending)) {
       this.synth.cancel();
-      this.isSpeaking = false;
     }
+    this.isSpeaking = false;
   }
 }
 

@@ -17,8 +17,9 @@ class ExamAppController {
       countdownSeconds: 30,
       gridType: 'tian',        // 'tian' 或 'mi'
       gridSize: 'comfortable', // 'compact' (80px), 'comfortable' (150px), 'large' (200px)
-      speechRate: 0.85,
+      speechRate: 0.75,
       speechVolume: 1.0,
+      repeatTwice: false,
       voiceURI: '',
       penOnly: false,
       soundEffects: true,
@@ -195,6 +196,7 @@ class ExamAppController {
         gridSize: this.settings.gridSize,
         speechRate: this.settings.speechRate,
         speechVolume: this.settings.speechVolume,
+        repeatTwice: !!this.settings.repeatTwice,
         voiceURI: this.settings.voiceURI,
         penOnly: this.settings.penOnly,
         soundEffects: this.settings.soundEffects
@@ -212,6 +214,7 @@ class ExamAppController {
     const checkSound = document.getElementById('setting-sound');
     const selectRate = document.getElementById('setting-speech-rate');
     const selectVolume = document.getElementById('setting-speech-volume');
+    const checkRepeatTwice = document.getElementById('setting-repeat-twice');
     const selectVoice = document.getElementById('setting-voice');
     const selectDefaultCount = document.getElementById('setting-default-count');
     const selectDefaultOrder = document.getElementById('setting-default-order');
@@ -229,8 +232,9 @@ class ExamAppController {
     if (selectGridType) this.settings.gridType = selectGridType.value;
     if (checkPenOnly) this.settings.penOnly = checkPenOnly.checked;
     if (checkSound) this.settings.soundEffects = checkSound.checked;
-    if (selectRate) this.settings.speechRate = parseFloat(selectRate.value) || 0.85;
+    if (selectRate) this.settings.speechRate = parseFloat(selectRate.value) || 0.75;
     if (selectVolume) this.settings.speechVolume = parseFloat(selectVolume.value) || 1.0;
+    if (checkRepeatTwice) this.settings.repeatTwice = !!checkRepeatTwice.checked;
     if (selectVoice) this.settings.voiceURI = selectVoice.value;
     if (selectDefaultCount) this.settings.defaultQuestionCount = selectDefaultCount.value;
     if (selectDefaultOrder) this.settings.randomOrder = (selectDefaultOrder.value === 'random');
@@ -267,6 +271,7 @@ class ExamAppController {
 
     speech.setRate(this.settings.speechRate);
     speech.setVolume(this.settings.speechVolume !== undefined ? this.settings.speechVolume : 1.0);
+    speech.setRepeatTwice(!!this.settings.repeatTwice);
     if (this.settings.voiceURI) {
       speech.setVoice(this.settings.voiceURI);
     }
@@ -280,6 +285,7 @@ class ExamAppController {
     const checkSound = document.getElementById('setting-sound');
     const selectRate = document.getElementById('setting-speech-rate');
     const selectVolume = document.getElementById('setting-speech-volume');
+    const checkRepeatTwice = document.getElementById('setting-repeat-twice');
     const selectDefaultCount = document.getElementById('setting-default-count');
     const selectDefaultOrder = document.getElementById('setting-default-order');
     const selectDefaultTimer = document.getElementById('setting-default-timer');
@@ -289,8 +295,24 @@ class ExamAppController {
     if (selectGridType) selectGridType.value = this.settings.gridType;
     if (checkPenOnly) checkPenOnly.checked = !!this.settings.penOnly;
     if (checkSound) checkSound.checked = !!this.settings.soundEffects;
-    if (selectRate) selectRate.value = this.settings.speechRate;
+    if (selectRate) {
+      const targetRate = parseFloat(this.settings.speechRate) || 0.75;
+      const options = Array.from(selectRate.options);
+      let bestOpt = options[0];
+      let minDiff = Infinity;
+      for (const opt of options) {
+        const diff = Math.abs(parseFloat(opt.value) - targetRate);
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestOpt = opt;
+        }
+      }
+      if (bestOpt) {
+        selectRate.value = bestOpt.value;
+      }
+    }
     if (selectVolume) selectVolume.value = String(this.settings.speechVolume || 1.0);
+    if (checkRepeatTwice) checkRepeatTwice.checked = !!this.settings.repeatTwice;
     if (selectDefaultCount) selectDefaultCount.value = this.settings.defaultQuestionCount || '20';
     if (selectDefaultOrder) selectDefaultOrder.value = this.settings.randomOrder ? 'random' : 'order';
     if (selectDefaultTimer) selectDefaultTimer.value = this.settings.timerMode || 'none';
@@ -632,13 +654,13 @@ class ExamAppController {
         }
         const selectRate = document.getElementById('setting-speech-rate');
         if (selectRate) {
-          speech.setRate(parseFloat(selectRate.value) || 0.85);
+          speech.setRate(parseFloat(selectRate.value) || 0.75);
         }
         const selectVolume = document.getElementById('setting-speech-volume');
         if (selectVolume) {
           speech.setVolume(parseFloat(selectVolume.value) || 1.0);
         }
-        speech.speak('這是國語生字聽寫測驗的標準發音測試。');
+        speech.speak('這是國語生字聽寫測驗的標準發音測試。', null, null, { singlePlay: true });
       });
     }
 
@@ -689,7 +711,7 @@ class ExamAppController {
     const selectRate = document.getElementById('setting-speech-rate');
     if (selectRate) {
       selectRate.addEventListener('change', (e) => {
-        this.settings.speechRate = parseFloat(e.target.value) || 0.85;
+        this.settings.speechRate = parseFloat(e.target.value) || 0.75;
         this.saveSettings();
       });
     }
@@ -698,6 +720,14 @@ class ExamAppController {
     if (selectVolume) {
       selectVolume.addEventListener('change', (e) => {
         this.settings.speechVolume = parseFloat(e.target.value) || 1.0;
+        this.saveSettings();
+      });
+    }
+
+    const checkRepeatTwice = document.getElementById('setting-repeat-twice');
+    if (checkRepeatTwice) {
+      checkRepeatTwice.addEventListener('change', (e) => {
+        this.settings.repeatTwice = !!e.target.checked;
         this.saveSettings();
       });
     }

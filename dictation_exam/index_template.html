@@ -510,13 +510,26 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-title">朗讀語速調節</span>
-              <span class="setting-desc">生字聽寫建議採用 0.85 稍慢語速以聽清聲調與發音</span>
+              <span class="setting-desc">iPad 上的「美佳」語音調慢較明顯，建議選 0.60x 或 0.75x 聽清聲調</span>
             </div>
-            <select id="setting-speech-rate" class="form-select" style="width: 140px;">
-              <option value="0.75">緩慢 (0.75x)</option>
-              <option value="0.85" selected>標準適中 (0.85x)</option>
-              <option value="1.0">一般自然 (1.0x)</option>
+            <select id="setting-speech-rate" class="form-select" style="width: 210px;">
+              <option value="0.45">超慢清晰 (0.45x，聽清聲調)</option>
+              <option value="0.6">慢速清楚 (0.60x，iPad 推薦)</option>
+              <option value="0.75" selected>稍慢適中 (0.75x)</option>
+              <option value="0.9">標準自然 (0.90x)</option>
+              <option value="1.05">偏快流暢 (1.05x)</option>
             </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">自動連唸兩次（標準 → 慢速）</span>
+              <span class="setting-desc">開啟後每題先唸一次，停頓 0.65 秒後再以更慢速度重唸一次，聽寫更清楚</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-repeat-twice">
+              <span class="slider"></span>
+            </label>
           </div>
 
           <div class="setting-row">
@@ -562,7 +575,7 @@
             </div>
             <ul style="margin: 0; padding-left: 20px;">
               <li><strong>聲音太小？</strong>除了上方設定為 100% 外，請按 iPad 側邊的<strong>實體音量加鍵</strong>，將媒體音量調至最大。</li>
-              <li><strong>想要像老師一樣標準自然發音？</strong>請前往 iPad 的<strong>「設定」➔「輔助使用」➔「語音內容」➔「聲音」➔「中文 (臺灣)」</strong>，下載<strong>「Siri」</strong>或<strong>「美佳 (增強版)」</strong>高品質人聲，本系統將自動優先採用！</li>
+              <li><strong>想要像老師一樣標準自然發音？</strong>請前往 iPad 的<strong>「設定」➔「輔助使用」➔「閱讀與朗讀」➔「聲音」➔「中文（台灣）」</strong>，下載<strong>「美佳（進階版／優質）」</strong>，本系統會自動優先採用！（註：因 Apple 系統限制，Safari 網頁無法直接呼叫 Siri 聲音）</li>
             </ul>
           </div>
 

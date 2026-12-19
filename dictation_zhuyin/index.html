@@ -2443,13 +2443,26 @@ input:checked + .slider:before {
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-title">朗讀語速調節</span>
-              <span class="setting-desc">生字聽寫建議採用 0.85 稍慢語速以聽清聲調與發音</span>
+              <span class="setting-desc">iPad 上的「美佳」語音調慢較明顯，建議選 0.60x 或 0.75x 聽清聲調</span>
             </div>
-            <select id="setting-speech-rate" class="form-select" style="width: 140px;">
-              <option value="0.75">緩慢 (0.75x)</option>
-              <option value="0.85" selected>標準適中 (0.85x)</option>
-              <option value="1.0">一般自然 (1.0x)</option>
+            <select id="setting-speech-rate" class="form-select" style="width: 210px;">
+              <option value="0.45">超慢清晰 (0.45x，聽清聲調)</option>
+              <option value="0.6">慢速清楚 (0.60x，iPad 推薦)</option>
+              <option value="0.75" selected>稍慢適中 (0.75x)</option>
+              <option value="0.9">標準自然 (0.90x)</option>
+              <option value="1.05">偏快流暢 (1.05x)</option>
             </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">自動連唸兩次（標準 → 慢速）</span>
+              <span class="setting-desc">開啟後每題先唸一次，停頓 0.65 秒後再以更慢速度重唸一次，聽寫更清楚</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-repeat-twice">
+              <span class="slider"></span>
+            </label>
           </div>
 
           <div class="setting-row">
@@ -2495,7 +2508,7 @@ input:checked + .slider:before {
             </div>
             <ul style="margin: 0; padding-left: 20px;">
               <li><strong>聲音太小？</strong>除了上方設定為 100% 外，請按 iPad 側邊的<strong>實體音量加鍵</strong>，將媒體音量調至最大。</li>
-              <li><strong>想要像老師一樣標準自然發音？</strong>請前往 iPad 的<strong>「設定」➔「輔助使用」➔「語音內容」➔「聲音」➔「中文 (臺灣)」</strong>，下載<strong>「Siri」</strong>或<strong>「美佳 (增強版)」</strong>高品質人聲，本系統將自動優先採用！</li>
+              <li><strong>想要像老師一樣標準自然發音？</strong>請前往 iPad 的<strong>「設定」➔「輔助使用」➔「閱讀與朗讀」➔「聲音」➔「中文（台灣）」</strong>，下載<strong>「美佳（進階版／優質）」</strong>，本系統會自動優先採用！（註：因 Apple 系統限制，Safari 網頁無法直接呼叫 Siri 聲音）</li>
             </ul>
           </div>
 
@@ -2684,6 +2697,11 @@ const sound = new SoundEffects();
 // === 語音模組 ===
 /**
  * Web Speech API 國語發音模組 (支援 iPad Safari 原生 zh-TW 高品質臺灣語音)
+ * 已針對 iPadOS 最佳化：
+ * 1. 優先挑選 優質 (Premium) > 進階/增強 (Enhanced/Natural/Siri) > 一般 zh-TW 語音
+ * 2. 修正 cancel() 後立即 speak() 導致開頭第一個字吃音／截斷的問題
+ * 3. 支援更廣的語速範圍 (0.35 ~ 1.5)，讓 iPad 上的語速差異明顯可辨
+ * 4. 支援「自動連唸兩次（標準 → 慢速）」模式，聽寫更清楚
  */
 class SpeechManager {
   constructor() {
@@ -2691,10 +2709,13 @@ class SpeechManager {
     this.voices = [];
     this.selectedVoiceURI = '';
     this.twVoice = null;
-    this.rate = 0.85; // 適中語速，適合聽寫
+    this.rate = 0.75; // 適合聽寫的預設稍慢語速
     this.volume = 1.0;
     this.pitch = 1.0;
+    this.repeatTwice = false;
     this.isSpeaking = false;
+    this._speakToken = 0;
+    this._pendingTimers = [];
 
     if (this.synth) {
       this.loadVoices();
@@ -2738,14 +2759,24 @@ class SpeechManager {
       );
     };
 
+    const scoreVoice = (v) => {
+      const n = (v.name || '').toLowerCase();
+      if (n.includes('premium') || n.includes('優質')) return 3;
+      if (
+        n.includes('enhanced') ||
+        n.includes('進階') ||
+        n.includes('增強') ||
+        n.includes('natural') ||
+        n.includes('siri')
+      ) return 2;
+      return 1;
+    };
+
     const twVoices = this.voices.filter(isTaiwanese);
 
     if (twVoices.length > 0) {
-      const premiumVoice = twVoices.find(v => {
-        const n = (v.name || '').toLowerCase();
-        return n.includes('siri') || n.includes('enhanced') || n.includes('增強') || n.includes('natural');
-      });
-      this.twVoice = premiumVoice || twVoices[0];
+      twVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+      this.twVoice = twVoices[0];
     } else {
       this.twVoice = this.voices.find(v => (v.lang || '').toLowerCase().startsWith('zh')) || null;
     }
@@ -2768,60 +2799,119 @@ class SpeechManager {
   }
 
   setRate(val) {
-    this.rate = Math.max(0.5, Math.min(1.5, parseFloat(val) || 0.85));
+    this.rate = Math.max(0.35, Math.min(1.5, parseFloat(val) || 0.75));
   }
 
   setVolume(val) {
     this.volume = Math.max(0.1, Math.min(1.0, parseFloat(val) || 1.0));
   }
 
-  speak(text, onStart, onEnd) {
+  setRepeatTwice(enabled) {
+    this.repeatTwice = !!enabled;
+  }
+
+  _schedule(fn, delayMs) {
+    const id = setTimeout(() => {
+      this._pendingTimers = this._pendingTimers.filter(t => t !== id);
+      fn();
+    }, delayMs);
+    this._pendingTimers.push(id);
+    return id;
+  }
+
+  _clearTimers() {
+    while (this._pendingTimers.length > 0) {
+      clearTimeout(this._pendingTimers.pop());
+    }
+  }
+
+  speak(text, onStart, onEnd, options = {}) {
     if (!this.synth) {
       if (onEnd) onEnd();
       return;
     }
 
+    const wasBusy = !!(this.synth.speaking || this.synth.pending);
     this.stop();
 
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = this.rate;
-    utter.volume = this.volume;
-    utter.pitch = this.pitch;
+    const token = this._speakToken;
+    const shouldRepeat = this.repeatTwice && !options.singlePlay;
+    const firstRate = this.rate;
+    const secondRate = Math.max(0.4, Number((this.rate - 0.12).toFixed(2)));
 
-    if (this.twVoice) {
-      utter.voice = this.twVoice;
-      utter.lang = this.twVoice.lang;
+    const speakOnce = (rateVal, notifyStart, afterEnd) => {
+      if (token !== this._speakToken) return;
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = rateVal;
+      utter.volume = this.volume;
+      utter.pitch = this.pitch;
+
+      if (this.twVoice) {
+        utter.voice = this.twVoice;
+        utter.lang = this.twVoice.lang;
+      } else {
+        utter.lang = 'zh-TW';
+      }
+
+      utter.onstart = () => {
+        if (token !== this._speakToken) return;
+        this.isSpeaking = true;
+        if (notifyStart && onStart) onStart();
+      };
+
+      utter.onend = () => {
+        if (token !== this._speakToken) return;
+        this.isSpeaking = false;
+        if (afterEnd) {
+          afterEnd();
+        } else if (onEnd) {
+          onEnd();
+        }
+      };
+
+      utter.onerror = () => {
+        if (token !== this._speakToken) return;
+        this.isSpeaking = false;
+        if (onEnd) onEnd();
+      };
+
+      this.synth.speak(utter);
+    };
+
+    const startPlayback = () => {
+      if (token !== this._speakToken) return;
+      if (shouldRepeat) {
+        speakOnce(firstRate, true, () => {
+          this._schedule(() => {
+            speakOnce(secondRate, false, null);
+          }, 650);
+        });
+      } else {
+        speakOnce(firstRate, true, null);
+      }
+    };
+
+    // iPadOS Safari 在 cancel() 後立刻 speak() 容易截斷開頭音節，稍作緩衝
+    if (wasBusy) {
+      this._schedule(startPlayback, 80);
     } else {
-      utter.lang = 'zh-TW';
+      startPlayback();
     }
-
-    utter.onstart = () => {
-      this.isSpeaking = true;
-      if (onStart) onStart();
-    };
-
-    utter.onend = () => {
-      this.isSpeaking = false;
-      if (onEnd) onEnd();
-    };
-
-    utter.onerror = (e) => {
-      this.isSpeaking = false;
-      if (onEnd) onEnd();
-    };
-
-    this.synth.speak(utter);
   }
 
   stop() {
-    if (this.synth) {
+    this._speakToken += 1;
+    this._clearTimers();
+    if (this.synth && (this.synth.speaking || this.synth.pending)) {
       this.synth.cancel();
-      this.isSpeaking = false;
     }
+    this.isSpeaking = false;
   }
 }
 
 const speech = new SpeechManager();
+
 
 // === 計時器模組 ===
 /**
@@ -3744,8 +3834,9 @@ class ExamAppController {
       countdownSeconds: 30,
       gridType: 'tian',        // 'tian' 或 'mi'
       gridSize: 'comfortable', // 'compact' (80px), 'comfortable' (150px), 'large' (200px)
-      speechRate: 0.85,
+      speechRate: 0.75,
       speechVolume: 1.0,
+      repeatTwice: false,
       voiceURI: '',
       penOnly: false,
       soundEffects: true,
@@ -3928,6 +4019,7 @@ class ExamAppController {
         gridSize: this.settings.gridSize,
         speechRate: this.settings.speechRate,
         speechVolume: this.settings.speechVolume,
+        repeatTwice: !!this.settings.repeatTwice,
         voiceURI: this.settings.voiceURI,
         penOnly: this.settings.penOnly,
         soundEffects: this.settings.soundEffects
@@ -3945,6 +4037,7 @@ class ExamAppController {
     const checkSound = document.getElementById('setting-sound');
     const selectRate = document.getElementById('setting-speech-rate');
     const selectVolume = document.getElementById('setting-speech-volume');
+    const checkRepeatTwice = document.getElementById('setting-repeat-twice');
     const selectVoice = document.getElementById('setting-voice');
     const selectDefaultCount = document.getElementById('setting-default-count');
     const selectDefaultOrder = document.getElementById('setting-default-order');
@@ -3962,8 +4055,9 @@ class ExamAppController {
     if (selectGridType) this.settings.gridType = selectGridType.value;
     if (checkPenOnly) this.settings.penOnly = checkPenOnly.checked;
     if (checkSound) this.settings.soundEffects = checkSound.checked;
-    if (selectRate) this.settings.speechRate = parseFloat(selectRate.value) || 0.85;
+    if (selectRate) this.settings.speechRate = parseFloat(selectRate.value) || 0.75;
     if (selectVolume) this.settings.speechVolume = parseFloat(selectVolume.value) || 1.0;
+    if (checkRepeatTwice) this.settings.repeatTwice = !!checkRepeatTwice.checked;
     if (selectVoice) this.settings.voiceURI = selectVoice.value;
     if (selectDefaultCount) this.settings.defaultQuestionCount = selectDefaultCount.value;
     if (selectDefaultOrder) this.settings.randomOrder = (selectDefaultOrder.value === 'random');
@@ -4000,6 +4094,7 @@ class ExamAppController {
 
     speech.setRate(this.settings.speechRate);
     speech.setVolume(this.settings.speechVolume !== undefined ? this.settings.speechVolume : 1.0);
+    speech.setRepeatTwice(!!this.settings.repeatTwice);
     if (this.settings.voiceURI) {
       speech.setVoice(this.settings.voiceURI);
     }
@@ -4013,6 +4108,7 @@ class ExamAppController {
     const checkSound = document.getElementById('setting-sound');
     const selectRate = document.getElementById('setting-speech-rate');
     const selectVolume = document.getElementById('setting-speech-volume');
+    const checkRepeatTwice = document.getElementById('setting-repeat-twice');
     const selectDefaultCount = document.getElementById('setting-default-count');
     const selectDefaultOrder = document.getElementById('setting-default-order');
     const selectDefaultTimer = document.getElementById('setting-default-timer');
@@ -4022,8 +4118,24 @@ class ExamAppController {
     if (selectGridType) selectGridType.value = this.settings.gridType;
     if (checkPenOnly) checkPenOnly.checked = !!this.settings.penOnly;
     if (checkSound) checkSound.checked = !!this.settings.soundEffects;
-    if (selectRate) selectRate.value = this.settings.speechRate;
+    if (selectRate) {
+      const targetRate = parseFloat(this.settings.speechRate) || 0.75;
+      const options = Array.from(selectRate.options);
+      let bestOpt = options[0];
+      let minDiff = Infinity;
+      for (const opt of options) {
+        const diff = Math.abs(parseFloat(opt.value) - targetRate);
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestOpt = opt;
+        }
+      }
+      if (bestOpt) {
+        selectRate.value = bestOpt.value;
+      }
+    }
     if (selectVolume) selectVolume.value = String(this.settings.speechVolume || 1.0);
+    if (checkRepeatTwice) checkRepeatTwice.checked = !!this.settings.repeatTwice;
     if (selectDefaultCount) selectDefaultCount.value = this.settings.defaultQuestionCount || '20';
     if (selectDefaultOrder) selectDefaultOrder.value = this.settings.randomOrder ? 'random' : 'order';
     if (selectDefaultTimer) selectDefaultTimer.value = this.settings.timerMode || 'none';
@@ -4374,13 +4486,13 @@ class ExamAppController {
         }
         const selectRate = document.getElementById('setting-speech-rate');
         if (selectRate) {
-          speech.setRate(parseFloat(selectRate.value) || 0.85);
+          speech.setRate(parseFloat(selectRate.value) || 0.75);
         }
         const selectVolume = document.getElementById('setting-speech-volume');
         if (selectVolume) {
           speech.setVolume(parseFloat(selectVolume.value) || 1.0);
         }
-        speech.speak('這是國語生字聽寫測驗的標準發音測試。');
+        speech.speak('這是國語生字聽寫測驗的標準發音測試。', null, null, { singlePlay: true });
       });
     }
 
@@ -4431,7 +4543,7 @@ class ExamAppController {
     const selectRate = document.getElementById('setting-speech-rate');
     if (selectRate) {
       selectRate.addEventListener('change', (e) => {
-        this.settings.speechRate = parseFloat(e.target.value) || 0.85;
+        this.settings.speechRate = parseFloat(e.target.value) || 0.75;
         this.saveSettings();
       });
     }
@@ -4440,6 +4552,14 @@ class ExamAppController {
     if (selectVolume) {
       selectVolume.addEventListener('change', (e) => {
         this.settings.speechVolume = parseFloat(e.target.value) || 1.0;
+        this.saveSettings();
+      });
+    }
+
+    const checkRepeatTwice = document.getElementById('setting-repeat-twice');
+    if (checkRepeatTwice) {
+      checkRepeatTwice.addEventListener('change', (e) => {
+        this.settings.repeatTwice = !!e.target.checked;
         this.saveSettings();
       });
     }
