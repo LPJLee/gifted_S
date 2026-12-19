@@ -325,6 +325,42 @@ header.app-header {
   margin-top: 8px;
 }
 
+.start-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.btn-start-flashcard {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  max-width: 340px;
+  padding: 18px 28px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.32);
+  transition: all 0.2s ease;
+}
+
+.btn-start-flashcard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(217, 119, 6, 0.42);
+}
+
+.btn-start-flashcard:active {
+  transform: translateY(1px);
+}
+
 .btn-start-exam {
   display: inline-flex;
   align-items: center;
@@ -1425,7 +1461,279 @@ input:checked + .slider:before {
   animation: fadeIn 0.25s ease-out;
 }
 
+/* ================= 視圖 1.5: 考前隨機翻牌複習 (view-flashcard) ================= */
+.fc-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 12px 18px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+}
+
+.fc-meta-group,
+.fc-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fc-unfamiliar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.fc-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.fc-card {
+  width: 100%;
+  max-width: 560px;
+  height: 340px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.fc-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.fc-card.is-flipped .fc-card-inner {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.fc-card.no-transition .fc-card-inner {
+  transition: none !important;
+}
+
+.fc-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.14);
+}
+
+.fc-card-front {
+  background: linear-gradient(145deg, #eef2ff 0%, #e0e7ff 55%, #f5f3ff 100%);
+  border: 2px solid #c7d2fe;
+  color: #1e1b4b;
+}
+
+.fc-card-back {
+  background: linear-gradient(145deg, #fffbeb 0%, #ffffff 55%, #fef3c7 100%);
+  border: 2px solid #fcd34d;
+  color: #0f172a;
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.fc-face-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #4f46e5;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 6px 16px;
+  border-radius: 9999px;
+}
+
+.fc-card-back .fc-face-label {
+  color: #b45309;
+}
+
+.fc-front-index {
+  font-size: clamp(3rem, 8vw, 4.5rem);
+  font-weight: 900;
+  color: #4338ca;
+  line-height: 1;
+}
+
+.fc-front-hint {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.fc-word-display {
+  font-family: "BiauKai", "DFKai-SB", "KaiTi", "STKaiti", serif;
+  font-size: clamp(3.2rem, 10vw, 5.5rem);
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  word-break: break-all;
+}
+
+.fc-voice-btn {
+  padding: 12px 26px !important;
+  font-size: 1.05rem !important;
+  min-width: 150px;
+}
+
+.fc-tap-tip {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.fc-mark-bar {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fc-mark-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.fc-mark-btn.unfamiliar {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.fc-mark-btn.unfamiliar:hover {
+  background: #fef3c7;
+}
+
+.fc-mark-btn.unfamiliar.active {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #dc2626;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.fc-mark-btn.known {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.fc-mark-btn.known:hover {
+  background: #d1fae5;
+}
+
+.fc-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.fc-flip-btn {
+  padding: 12px 24px;
+  font-size: 1.05rem;
+  border-color: #c7d2fe;
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+.fc-flip-btn:hover {
+  background: #e0e7ff;
+}
+
+.fc-complete-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+}
+
+.fc-complete-banner {
+  text-align: center;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%);
+  border: 1.5px solid #a7f3d0;
+}
+
+.fc-complete-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #065f46;
+  margin-bottom: 4px;
+}
+
+.fc-complete-summary {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.fc-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.fc-go-exam-btn {
+  max-width: 280px;
+  padding: 13px 24px;
+  font-size: 1.08rem;
+}
+
 @media (max-width: 640px) {
+  .fc-card {
+    height: 300px;
+  }
+  .btn-start-flashcard {
+    max-width: 380px;
+  }
   header.app-header {
     padding: 10px 12px;
   }

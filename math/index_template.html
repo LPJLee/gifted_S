@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#10b981">
-  <title>數學直式加減運算 - iPad Apple Pencil 手寫練習</title>
+  <title>數學直式加減與乘法 - iPad Apple Pencil 手寫練習</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <!-- INJECT_STYLE -->
@@ -16,7 +16,7 @@
   <header class="navbar">
     <div class="nav-left">
       <a href="../index.html" class="nav-btn">← 學習大廳</a>
-      <span class="nav-title">🧮 數學直式加減</span>
+      <span class="nav-title">🧮 數學直式加減與乘法</span>
     </div>
     <div class="nav-right">
       <button id="btn-history" class="nav-btn" title="查看歷次測驗分數與平均答題秒數">📜 歷次紀錄</button>
@@ -30,8 +30,8 @@
     <section id="screen-setup" class="screen active">
       <div class="setup-card">
         <div class="setup-header">
-          <h2>直式加減運算測驗設定</h2>
-          <p>自訂題數、總時長與運算位數，支援 Apple Pencil 直式草稿手寫計算</p>
+          <h2>直式加減與九九乘法測驗設定</h2>
+          <p>自訂題數、時間、運算位數或九九乘法表 (2~9 可複選)，支援 Apple Pencil 直式草稿手寫計算</p>
         </div>
 
         <!-- 測驗模式切換 -->
@@ -121,7 +121,7 @@
         </div>
 
         <!-- 位數設定 (最多三位數) -->
-        <div class="setting-group">
+        <div id="setting-group-digit-mode" class="setting-group">
           <label class="setting-label">
             <span>🔢 運算位數 (最高三位數)</span>
           </label>
@@ -145,11 +145,31 @@
             <button class="opt-pill active" data-val="+">加法 (+)</button>
             <button class="opt-pill" data-val="-">減法 (-)</button>
             <button class="opt-pill" data-val="mixed">加減混合 (±)</button>
+            <button class="opt-pill" data-val="×">乘法 (×)</button>
           </div>
         </div>
 
+        <!-- 九九乘法表選擇 (選擇乘法時顯示) -->
+        <div id="setting-group-mul-tables" class="setting-group" style="display: none;">
+          <label class="setting-label">
+            <span>✖️ 選擇九九乘法表 (可複選)</span>
+            <button type="button" id="btn-mul-select-all" class="btn-text-action">全選 2~9</button>
+          </label>
+          <div id="mul-tables-group" class="mul-pill-group">
+            <button type="button" class="mul-table-pill active" data-table="2">2 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="3">3 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="4">4 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="5">5 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="6">6 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="7">7 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="8">8 的乘法</button>
+            <button type="button" class="mul-table-pill active" data-table="9">9 的乘法</button>
+          </div>
+          <div class="mul-hint-text">固定出題「所選數字 × 1~9」，總題數超過範圍時自動隨機重複</div>
+        </div>
+
         <!-- 進位/退位規則 -->
-        <div class="setting-group">
+        <div id="setting-group-regroup-mode" class="setting-group">
           <label class="setting-label">
             <span>🎯 進退位練習</span>
           </label>

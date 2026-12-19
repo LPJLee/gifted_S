@@ -1,0 +1,17 @@
+{
+  "name": "國語注音聽寫測驗",
+  "short_name": "國語注音",
+  "description": "專為 iPad 設計的國語注音聽寫測驗，支援臺灣ㄅㄆㄇㄈ注音翻牌複習與國字＋注音手寫格",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

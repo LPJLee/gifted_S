@@ -127,6 +127,10 @@
       background: linear-gradient(90deg, #4f46e5, #818cf8);
     }
 
+    .card-dictation-zhuyin::before {
+      background: linear-gradient(90deg, #0d9488, #14b8a6);
+    }
+
     .card-exam::before {
       background: linear-gradient(90deg, #8b5cf6, #a78bfa);
     }
@@ -161,6 +165,14 @@
       background: #eef2ff;
       color: #4f46e5;
       border: 1px solid #c7d2fe;
+    }
+
+    .icon-dictation-zhuyin {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      font-weight: 800;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", serif;
     }
 
     .icon-exam {
@@ -227,6 +239,11 @@
       color: #1e40af;
     }
 
+    .card-dictation-zhuyin .tag {
+      background: #f0fdfa;
+      color: #115e59;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -259,6 +276,15 @@
     .btn-dictation-exam:hover {
       background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%);
       box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-dictation-zhuyin {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    }
+
+    .btn-dictation-zhuyin:hover {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.35);
     }
 
     .btn-exam {
@@ -314,35 +340,16 @@
     </header>
 
     <div class="grid">
-      <!-- 國語生字聽寫 Card -->
-      <div class="card card-dictation">
-        <div>
-          <div class="icon-wrapper icon-dictation">✍️</div>
-          <h2>國語生字聽寫 (單題)</h2>
-          <p class="card-desc">
-            內建標準國語生字庫、真人清晰臺灣發音、Apple Pencil 極速手寫田字格。支援自動計時、詞語例句與錯字收藏訂正。
-          </p>
-          <div class="tags">
-            <span class="tag">田字格手寫</span>
-            <span class="tag">生字朗讀</span>
-            <span class="tag">單題即時練寫</span>
-            <span class="tag">自訂題庫</span>
-          </div>
-        </div>
-        <a href="./dictation/index.html" class="btn btn-dictation">
-          進入聽寫練習 ➔
-        </a>
-      </div>
-
       <!-- 國語生字模擬測驗 Card (新開功能：交卷總覽與錯題紀錄) -->
       <div class="card card-dictation-exam">
         <div>
           <div class="icon-wrapper icon-dictation-exam">📝</div>
           <h2>國語聽寫模擬測驗</h2>
           <p class="card-desc">
-            整卷全出作答支援前後跳題！寫完後進入「交卷總覽」逐題檢查與個別修改，確定交卷後統一逐題批改打叉，並自動記錄錯題文字於錯題本中。
+            考前可先進行「隨機翻牌複習」聽發音看生字！整卷全出作答支援前後跳題，寫完後進入「交卷總覽」逐題檢查與個別修改，確定交卷後統一逐題批改打叉，並自動記錄錯題文字於錯題本中。
           </p>
           <div class="tags">
+            <span class="tag">考前翻牌複習</span>
             <span class="tag">全卷跳題作答</span>
             <span class="tag">交卷前總覽</span>
             <span class="tag">個別點擊修改</span>
@@ -352,6 +359,27 @@
         </div>
         <a href="./dictation_exam/index.html" class="btn btn-dictation-exam">
           進入模擬測驗 ➔
+        </a>
+      </div>
+
+      <!-- 國語注音聽寫測驗 Card (全新獨立副本：支援臺灣ㄅㄆㄇㄈ注音) -->
+      <div class="card card-dictation-zhuyin">
+        <div>
+          <div class="icon-wrapper icon-dictation-zhuyin">ㄅ</div>
+          <h2>國語注音聽寫測驗</h2>
+          <p class="card-desc">
+            內建臺灣標準 ㄅㄆㄇㄈ 注音！考前翻牌複習同步顯示國字與注音，手寫區結合田字格與右側注音格可同時練習寫國字與寫注音，支援看注音寫國字與逐題對照批改。
+          </p>
+          <div class="tags">
+            <span class="tag">臺灣ㄅㄆㄇㄈ注音</span>
+            <span class="tag">國字＋注音手寫格</span>
+            <span class="tag">注音翻牌複習</span>
+            <span class="tag">看注音寫國字</span>
+            <span class="tag">交卷總覽批改</span>
+          </div>
+        </div>
+        <a href="./dictation_zhuyin/index.html" class="btn btn-dictation-zhuyin">
+          進入注音測驗 ➔
         </a>
       </div>
 
@@ -383,10 +411,11 @@
           <div class="icon-wrapper icon-exam">⏱️</div>
           <h2>數學模擬測驗 (總時長)</h2>
           <p class="card-desc">
-            自訂測驗題數與全卷總時長！過程中可自由切換前後題目與跳題，寫完後提供交卷前總覽清單檢查，確定交卷後統一批改對錯。
+            自訂測驗題數與全卷總時長！支援 1~3 位數加減法與九九乘法表 (2~9 可複選)，過程中可自由切換前後題目與跳題，寫完後提供交卷前總覽清單檢查，確定交卷後統一批改對錯。
           </p>
           <div class="tags">
             <span class="tag">自訂題數/總時長</span>
+            <span class="tag">九九乘法表</span>
             <span class="tag">可選前後題</span>
             <span class="tag">交卷前總覽檢查</span>
             <span class="tag">統一評估對錯</span>
@@ -404,12 +433,13 @@
           <div class="icon-wrapper icon-math">⚡</div>
           <h2>數學直式速算 (單題)</h2>
           <p class="card-desc">
-            1 ~ 3 位數加減法練習，每題獨立倒數計時。輸入答案即時判定對錯，節奏緊湊訓練計算反應，配備專屬手寫草稿板與歷次統計！
+            支援 1~3 位數加減法與九九乘法表 (2~9 可複選)，每題獨立倒數計時。輸入答案即時判定對錯，節奏緊湊訓練計算反應，配備專屬手寫草稿板與歷次統計！
           </p>
           <div class="tags">
             <span class="tag">每題獨立計時</span>
             <span class="tag">即刻判定對錯</span>
             <span class="tag">1~3位數加減</span>
+            <span class="tag">九九乘法表</span>
             <span class="tag">直式手寫草稿</span>
             <span class="tag">答題歷史分析</span>
           </div>

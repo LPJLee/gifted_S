@@ -16,6 +16,29 @@ export class MathEngine {
     this.operation = options.operation || '+';
     this.regroupMode = options.regroupMode || 'all';
     this.questionCount = options.questionCount || 10;
+
+    const defaultTables = [2, 3, 4, 5, 6, 7, 8, 9];
+    if (Array.isArray(options.mulTables)) {
+      const cleaned = Array.from(
+        new Set(
+          options.mulTables
+            .map(n => parseInt(n, 10))
+            .filter(n => Number.isInteger(n) && n >= 2 && n <= 9)
+        )
+      ).sort((a, b) => a - b);
+      this.mulTables = cleaned.length > 0 ? cleaned : defaultTables;
+    } else {
+      this.mulTables = defaultTables;
+    }
+  }
+
+  shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
   }
 
   /**
@@ -121,6 +144,26 @@ export class MathEngine {
    * 防禦性安全題目建構 (極端重試耗盡時調用，保證數學運算 100% 正確)
    */
   createFallbackQuestion(id) {
+    if (this.operation === '×') {
+      const num1 = this.mulTables[0] || 2;
+      const num2 = 3;
+      const answer = num1 * num2;
+      return {
+        id,
+        num1,
+        num2,
+        op: '×',
+        answer,
+        isRegroup: false,
+        vertical: {
+          top: String(num1),
+          bottom: String(num2),
+          op: '×',
+          maxDigits: Math.max(String(num1).length, String(num2).length, String(answer).length)
+        }
+      };
+    }
+
     let op = this.operation === 'mixed' ? '+' : this.operation;
     let num1, num2;
     if (this.digitMode === 'grade1_20') {
@@ -271,9 +314,64 @@ export class MathEngine {
   }
 
   /**
+   * 產生九九乘法表題目清單 (固定「所選數字 × 1~9」，題數超過時隨機重複並避免連續重複)
+   */
+  generateMultiplicationQuiz() {
+    const pool = [];
+    for (const t of this.mulTables) {
+      for (let m = 1; m <= 9; m++) {
+        pool.push({
+          num1: t,
+          num2: m,
+          op: '×',
+          answer: t * m
+        });
+      }
+    }
+
+    if (pool.length === 0) {
+      return [this.createFallbackQuestion(1)];
+    }
+
+    const list = [];
+    while (list.length < this.questionCount) {
+      const round = this.shuffleArray(pool);
+      if (list.length > 0 && round.length > 1) {
+        const last = list[list.length - 1];
+        if (round[0].num1 === last.num1 && round[0].num2 === last.num2) {
+          [round[0], round[1]] = [round[1], round[0]];
+        }
+      }
+      for (const item of round) {
+        if (list.length >= this.questionCount) break;
+        list.push({
+          id: list.length + 1,
+          num1: item.num1,
+          num2: item.num2,
+          op: '×',
+          answer: item.answer,
+          isRegroup: false,
+          vertical: {
+            top: String(item.num1),
+            bottom: String(item.num2),
+            op: '×',
+            maxDigits: Math.max(String(item.num1).length, String(item.num2).length, String(item.answer).length)
+          }
+        });
+      }
+    }
+
+    return list;
+  }
+
+  /**
    * 產生完整測驗題目清單
    */
   generateQuiz() {
+    if (this.operation === '×') {
+      return this.generateMultiplicationQuiz();
+    }
+
     const list = [];
     const used = new Set();
 

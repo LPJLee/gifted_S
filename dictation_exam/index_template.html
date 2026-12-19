@@ -90,11 +90,101 @@
           </div>
 
           <div class="start-actions">
-            <button id="btn-start-exam" class="btn-start-exam">
-              <span>🚀 開始聽寫測驗</span>
-            </button>
+            <div class="start-primary-actions">
+              <button id="btn-start-exam" class="btn-start-exam">
+                <span>🚀 開始聽寫測驗</span>
+              </button>
+              <button id="btn-start-flashcard" class="btn-start-flashcard" type="button">
+                <span>🃏 考前翻牌複習</span>
+              </button>
+            </div>
             <button id="btn-view-records-direct" class="tool-btn" style="background: transparent; border: none; color: #6366f1;">
               <span>📋 查看歷史測驗紀錄與錯題本 ➔</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 視圖 1.5: 考前隨機翻牌複習 (Flashcard) ================= -->
+      <section id="view-flashcard" class="view-screen">
+        <div class="fc-top-bar">
+          <div class="fc-meta-group">
+            <span id="fc-progress-text" class="quiz-progress-text">第 1 張 / 共 20 張</span>
+            <span id="fc-bank-badge" class="bank-badge">常用生字</span>
+            <span id="fc-unfamiliar-badge" class="fc-unfamiliar-badge">📌 還不熟: 0</span>
+          </div>
+          <div class="fc-top-actions">
+            <button id="btn-fc-shuffle" type="button" class="tool-btn">🔀 隨機洗牌</button>
+            <button id="btn-fc-back-start" type="button" class="tool-btn">⬅ 返回設定</button>
+          </div>
+        </div>
+
+        <!-- 3D 翻牌主舞台 -->
+        <div class="fc-stage">
+          <div id="fc-card" class="fc-card" role="button" tabindex="0" aria-label="翻牌查看生字">
+            <div class="fc-card-inner">
+              <!-- 正面：隱藏生字，先聽音回想 -->
+              <div class="fc-card-face fc-card-front">
+                <div class="fc-face-label">考前翻牌複習 · 正面（點擊翻牌）</div>
+                <div id="fc-front-index" class="fc-front-index">#1</div>
+                <div id="fc-front-char-count" class="fc-front-hint">共 2 個字 · 先聽發音回想怎麼寫</div>
+                <button id="btn-fc-play-front" type="button" class="btn-play-voice fc-voice-btn">
+                  <span>🔊 播放發音</span>
+                </button>
+                <div class="fc-tap-tip">👆 點擊卡片翻面看生字</div>
+              </div>
+
+              <!-- 背面：顯示大字楷體生字 -->
+              <div class="fc-card-face fc-card-back">
+                <div class="fc-face-label">標準國字 · 背面（點擊蓋牌）</div>
+                <div id="fc-word-display" class="fc-word-display">學校</div>
+                <button id="btn-fc-play-back" type="button" class="btn-play-voice fc-voice-btn">
+                  <span>🔊 再聽一次</span>
+                </button>
+                <div class="fc-tap-tip">👆 點擊卡片翻回正面</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 熟練度標記列 -->
+        <div class="fc-mark-bar">
+          <button id="btn-fc-mark-unfamiliar" type="button" class="fc-mark-btn unfamiliar">
+            <span>📌 還不熟，稍後再複習</span>
+          </button>
+          <button id="btn-fc-mark-known" type="button" class="fc-mark-btn known">
+            <span>✅ 記住了，下一張</span>
+          </button>
+        </div>
+
+        <!-- 翻牌導航列 -->
+        <div class="fc-nav-bar">
+          <button id="btn-fc-prev" type="button" class="btn-quiz-prev" disabled>
+            <span>⬅ 上一張</span>
+          </button>
+          <button id="btn-fc-flip" type="button" class="tool-btn fc-flip-btn">
+            <span>🔄 翻牌</span>
+          </button>
+          <button id="btn-fc-next" type="button" class="btn-quiz-next">
+            <span>下一張 ➔</span>
+          </button>
+        </div>
+
+        <!-- 完成與開始測驗面板 -->
+        <div id="fc-complete-panel" class="fc-complete-panel">
+          <div id="fc-complete-banner" class="fc-complete-banner" style="display: none;">
+            <div class="fc-complete-title">🎉 本輪翻牌複習完成！</div>
+            <div id="fc-complete-summary" class="fc-complete-summary">已完成全部生字複習，準備好就可以開始聽寫測驗囉！</div>
+          </div>
+          <div class="fc-complete-actions">
+            <button id="btn-fc-review-unfamiliar" type="button" class="tool-btn danger" style="display: none;">
+              <span>🔁 只複習「還不熟」字詞 (0)</span>
+            </button>
+            <button id="btn-fc-restart-shuffle" type="button" class="tool-btn">
+              <span>🔀 全部重新隨機翻牌</span>
+            </button>
+            <button id="btn-fc-go-exam" type="button" class="btn-start-exam fc-go-exam-btn">
+              <span>🚀 立即開始聽寫測驗</span>
             </button>
           </div>
         </div>

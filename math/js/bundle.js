@@ -185,6 +185,29 @@ class MathEngine {
     this.operation = options.operation || '+';
     this.regroupMode = options.regroupMode || 'all';
     this.questionCount = options.questionCount || 10;
+
+    const defaultTables = [2, 3, 4, 5, 6, 7, 8, 9];
+    if (Array.isArray(options.mulTables)) {
+      const cleaned = Array.from(
+        new Set(
+          options.mulTables
+            .map(n => parseInt(n, 10))
+            .filter(n => Number.isInteger(n) && n >= 2 && n <= 9)
+        )
+      ).sort((a, b) => a - b);
+      this.mulTables = cleaned.length > 0 ? cleaned : defaultTables;
+    } else {
+      this.mulTables = defaultTables;
+    }
+  }
+
+  shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
   }
 
   /**
@@ -290,6 +313,26 @@ class MathEngine {
    * 防禦性安全題目建構 (極端重試耗盡時調用，保證數學運算 100% 正確)
    */
   createFallbackQuestion(id) {
+    if (this.operation === '×') {
+      const num1 = this.mulTables[0] || 2;
+      const num2 = 3;
+      const answer = num1 * num2;
+      return {
+        id,
+        num1,
+        num2,
+        op: '×',
+        answer,
+        isRegroup: false,
+        vertical: {
+          top: String(num1),
+          bottom: String(num2),
+          op: '×',
+          maxDigits: Math.max(String(num1).length, String(num2).length, String(answer).length)
+        }
+      };
+    }
+
     let op = this.operation === 'mixed' ? '+' : this.operation;
     let num1, num2;
     if (this.digitMode === 'grade1_20') {
@@ -440,9 +483,64 @@ class MathEngine {
   }
 
   /**
+   * 產生九九乘法表題目清單 (固定「所選數字 × 1~9」，題數超過時隨機重複並避免連續重複)
+   */
+  generateMultiplicationQuiz() {
+    const pool = [];
+    for (const t of this.mulTables) {
+      for (let m = 1; m <= 9; m++) {
+        pool.push({
+          num1: t,
+          num2: m,
+          op: '×',
+          answer: t * m
+        });
+      }
+    }
+
+    if (pool.length === 0) {
+      return [this.createFallbackQuestion(1)];
+    }
+
+    const list = [];
+    while (list.length < this.questionCount) {
+      const round = this.shuffleArray(pool);
+      if (list.length > 0 && round.length > 1) {
+        const last = list[list.length - 1];
+        if (round[0].num1 === last.num1 && round[0].num2 === last.num2) {
+          [round[0], round[1]] = [round[1], round[0]];
+        }
+      }
+      for (const item of round) {
+        if (list.length >= this.questionCount) break;
+        list.push({
+          id: list.length + 1,
+          num1: item.num1,
+          num2: item.num2,
+          op: '×',
+          answer: item.answer,
+          isRegroup: false,
+          vertical: {
+            top: String(item.num1),
+            bottom: String(item.num2),
+            op: '×',
+            maxDigits: Math.max(String(item.num1).length, String(item.num2).length, String(item.answer).length)
+          }
+        });
+      }
+    }
+
+    return list;
+  }
+
+  /**
    * 產生完整測驗題目清單
    */
   generateQuiz() {
+    if (this.operation === '×') {
+      return this.generateMultiplicationQuiz();
+    }
+
     const list = [];
     const used = new Set();
 
@@ -1204,6 +1302,7 @@ class MathApp {
       digitMode: '2',
       operation: '+',
       regroupMode: 'all',
+      mulTables: [2, 3, 4, 5, 6, 7, 8, 9],
       penOnly: false
     };
 
@@ -1225,6 +1324,19 @@ class MathApp {
     this.renderHistoryPreview();
   }
 
+  sanitizeMulTables(tables) {
+    const fallback = [2, 3, 4, 5, 6, 7, 8, 9];
+    if (!Array.isArray(tables)) return fallback;
+    const cleaned = Array.from(
+      new Set(
+        tables
+          .map(n => parseInt(n, 10))
+          .filter(n => Number.isInteger(n) && n >= 2 && n <= 9)
+      )
+    ).sort((a, b) => a - b);
+    return cleaned.length > 0 ? cleaned : fallback;
+  }
+
   loadConfig() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
@@ -1234,6 +1346,7 @@ class MathApp {
     } catch (e) {
       console.warn('Failed to load math config:', e);
     }
+    this.config.mulTables = this.sanitizeMulTables(this.config.mulTables);
   }
 
   saveConfig(showAlert = false) {
@@ -1267,6 +1380,7 @@ class MathApp {
 
   applyConfigToUI() {
     this.updateModeUI();
+    this.updateOperationUI();
 
     // 更新各 pill group
     document.querySelectorAll('.opt-pill-group').forEach(group => {
@@ -1359,6 +1473,11 @@ class MathApp {
     // 設定區元件
     this.settingGroupTotalTime = document.getElementById('setting-group-total-time');
     this.settingGroupSpeedTime = document.getElementById('setting-group-speed-time');
+    this.settingGroupDigitMode = document.getElementById('setting-group-digit-mode');
+    this.settingGroupRegroupMode = document.getElementById('setting-group-regroup-mode');
+    this.settingGroupMulTables = document.getElementById('setting-group-mul-tables');
+    this.mulTablesGroup = document.getElementById('mul-tables-group');
+    this.btnMulSelectAll = document.getElementById('btn-mul-select-all');
 
     // 作答區
     this.progressText = document.getElementById('progress-text');
@@ -1462,6 +1581,27 @@ class MathApp {
     }
   }
 
+  updateOperationUI() {
+    const isMul = this.config.operation === '×';
+    if (this.settingGroupDigitMode) {
+      this.settingGroupDigitMode.style.display = isMul ? 'none' : 'flex';
+    }
+    if (this.settingGroupRegroupMode) {
+      this.settingGroupRegroupMode.style.display = isMul ? 'none' : 'flex';
+    }
+    if (this.settingGroupMulTables) {
+      this.settingGroupMulTables.style.display = isMul ? 'flex' : 'none';
+    }
+
+    this.config.mulTables = this.sanitizeMulTables(this.config.mulTables);
+    if (this.mulTablesGroup) {
+      this.mulTablesGroup.querySelectorAll('.mul-table-pill').forEach(btn => {
+        const t = parseInt(btn.dataset.table, 10);
+        btn.classList.toggle('active', this.config.mulTables.includes(t));
+      });
+    }
+  }
+
   bindEvents() {
     // === 測驗模式切換 ===
     document.querySelectorAll('.mode-tab').forEach(tab => {
@@ -1494,13 +1634,51 @@ class MathApp {
             if (field === 'totalTime') this.config.totalTime = parseInt(val, 10);
             if (field === 'timerSeconds') this.config.timerSeconds = parseInt(val, 10);
             if (field === 'digitMode') this.config.digitMode = val;
-            if (field === 'operation') this.config.operation = val;
+            if (field === 'operation') {
+              this.config.operation = val;
+              this.updateOperationUI();
+            }
             if (field === 'regroupMode') this.config.regroupMode = val;
             this.saveConfig(false);
           }
         });
       });
     });
+
+    // === 九九乘法表複選按鈕 ===
+    if (this.mulTablesGroup) {
+      this.mulTablesGroup.querySelectorAll('.mul-table-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const table = parseInt(btn.dataset.table, 10);
+          if (!Number.isInteger(table) || table < 2 || table > 9) return;
+          sound.playTap();
+          const current = this.sanitizeMulTables(this.config.mulTables);
+          const idx = current.indexOf(table);
+          if (idx >= 0) {
+            if (current.length <= 1) {
+              // 至少保留一個乘法表
+              return;
+            }
+            current.splice(idx, 1);
+          } else {
+            current.push(table);
+            current.sort((a, b) => a - b);
+          }
+          this.config.mulTables = current;
+          this.updateOperationUI();
+          this.saveConfig(false);
+        });
+      });
+    }
+
+    if (this.btnMulSelectAll) {
+      this.btnMulSelectAll.addEventListener('click', () => {
+        sound.playTap();
+        this.config.mulTables = [2, 3, 4, 5, 6, 7, 8, 9];
+        this.updateOperationUI();
+        this.saveConfig(false);
+      });
+    }
 
     // 自訂題數輸入框連動
     const customCountInput = document.getElementById('custom-count-input');
@@ -2236,6 +2414,9 @@ class MathApp {
       ? `總時長(${this.config.totalTime > 0 ? this.formatDurationChinese(this.config.totalTime) : '不限時'})`
       : `速算(${this.config.timerSeconds > 0 ? this.config.timerSeconds + '秒' : '不限時'})`;
 
+    const isMul = this.config.operation === '×';
+    const mulLabel = isMul ? this.formatMulTablesLabel(this.config.mulTables) : '';
+
     const historyItem = {
       id: Date.now().toString(),
       timestamp: Date.now(),
@@ -2249,12 +2430,14 @@ class MathApp {
       overtimeSec: overtimeSec,
       avgTimeSec: parseFloat(avgTimeSec),
       digitMode: this.config.digitMode,
-      digitModeLabel: this.getDigitModeLabel(this.config.digitMode),
+      digitModeLabel: isMul ? mulLabel : this.getDigitModeLabel(this.config.digitMode),
       operation: this.config.operation,
       operationLabel: this.getOperationLabel(this.config.operation),
       regroupMode: this.config.regroupMode,
       regroupModeLabel: this.getRegroupLabel(this.config.regroupMode),
-      modeSummary: `${modeLabel} · ${this.getDigitModeLabel(this.config.digitMode)} · ${this.getOperationLabel(this.config.operation)}`
+      modeSummary: isMul
+        ? `${modeLabel} · 九九乘法 (${mulLabel})`
+        : `${modeLabel} · ${this.getDigitModeLabel(this.config.digitMode)} · ${this.getOperationLabel(this.config.operation)}`
     };
     this.addHistoryEntry(historyItem);
     this.renderHistoryPreview();
@@ -2367,11 +2550,17 @@ class MathApp {
     return map[mode] || mode;
   }
 
+  formatMulTablesLabel(tables) {
+    const cleaned = this.sanitizeMulTables(tables);
+    return cleaned.length === 8 ? '2~9全部' : `${cleaned.join('、')}的乘法`;
+  }
+
   getOperationLabel(op) {
     const map = {
       '+': '加法 (+)',
       '-': '減法 (-)',
-      'mixed': '加減混合 (±)'
+      'mixed': '加減混合 (±)',
+      '×': '乘法 (×)'
     };
     return map[op] || op;
   }

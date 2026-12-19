@@ -343,6 +343,42 @@ header.app-header {
   margin-top: 8px;
 }
 
+.start-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.btn-start-flashcard {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  max-width: 340px;
+  padding: 18px 28px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.32);
+  transition: all 0.2s ease;
+}
+
+.btn-start-flashcard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(217, 119, 6, 0.42);
+}
+
+.btn-start-flashcard:active {
+  transform: translateY(1px);
+}
+
 .btn-start-exam {
   display: inline-flex;
   align-items: center;
@@ -1443,7 +1479,279 @@ input:checked + .slider:before {
   animation: fadeIn 0.25s ease-out;
 }
 
+/* ================= 視圖 1.5: 考前隨機翻牌複習 (view-flashcard) ================= */
+.fc-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 12px 18px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+}
+
+.fc-meta-group,
+.fc-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fc-unfamiliar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.fc-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.fc-card {
+  width: 100%;
+  max-width: 560px;
+  height: 340px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.fc-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.fc-card.is-flipped .fc-card-inner {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.fc-card.no-transition .fc-card-inner {
+  transition: none !important;
+}
+
+.fc-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.14);
+}
+
+.fc-card-front {
+  background: linear-gradient(145deg, #eef2ff 0%, #e0e7ff 55%, #f5f3ff 100%);
+  border: 2px solid #c7d2fe;
+  color: #1e1b4b;
+}
+
+.fc-card-back {
+  background: linear-gradient(145deg, #fffbeb 0%, #ffffff 55%, #fef3c7 100%);
+  border: 2px solid #fcd34d;
+  color: #0f172a;
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.fc-face-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #4f46e5;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 6px 16px;
+  border-radius: 9999px;
+}
+
+.fc-card-back .fc-face-label {
+  color: #b45309;
+}
+
+.fc-front-index {
+  font-size: clamp(3rem, 8vw, 4.5rem);
+  font-weight: 900;
+  color: #4338ca;
+  line-height: 1;
+}
+
+.fc-front-hint {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.fc-word-display {
+  font-family: "BiauKai", "DFKai-SB", "KaiTi", "STKaiti", serif;
+  font-size: clamp(3.2rem, 10vw, 5.5rem);
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  word-break: break-all;
+}
+
+.fc-voice-btn {
+  padding: 12px 26px !important;
+  font-size: 1.05rem !important;
+  min-width: 150px;
+}
+
+.fc-tap-tip {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.fc-mark-bar {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fc-mark-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.fc-mark-btn.unfamiliar {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.fc-mark-btn.unfamiliar:hover {
+  background: #fef3c7;
+}
+
+.fc-mark-btn.unfamiliar.active {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #dc2626;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.fc-mark-btn.known {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.fc-mark-btn.known:hover {
+  background: #d1fae5;
+}
+
+.fc-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.fc-flip-btn {
+  padding: 12px 24px;
+  font-size: 1.05rem;
+  border-color: #c7d2fe;
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+.fc-flip-btn:hover {
+  background: #e0e7ff;
+}
+
+.fc-complete-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+}
+
+.fc-complete-banner {
+  text-align: center;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%);
+  border: 1.5px solid #a7f3d0;
+}
+
+.fc-complete-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #065f46;
+  margin-bottom: 4px;
+}
+
+.fc-complete-summary {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.fc-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.fc-go-exam-btn {
+  max-width: 280px;
+  padding: 13px 24px;
+  font-size: 1.08rem;
+}
+
 @media (max-width: 640px) {
+  .fc-card {
+    height: 300px;
+  }
+  .btn-start-flashcard {
+    max-width: 380px;
+  }
   header.app-header {
     padding: 10px 12px;
   }
@@ -1534,19 +1842,101 @@ input:checked + .slider:before {
           </div>
 
           <div class="start-actions">
-            <button id="btn-start-exam" class="btn-start-exam">
-              <span>🚀 開始聽寫測驗</span>
-            </button>
-            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;">
-              <button id="btn-save-start-settings" class="tool-btn" style="padding: 10px 24px; font-size: 1rem; border-radius: 12px; border: 1.5px solid #6366f1; color: #6366f1; background: #ffffff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(99, 102, 241, 0.15);">
-                <span>💾 儲存這次設定</span>
+            <div class="start-primary-actions">
+              <button id="btn-start-exam" class="btn-start-exam">
+                <span>🚀 開始聽寫測驗</span>
               </button>
-              <div id="save-start-settings-msg" style="display: none; color: #059669; font-weight: 700; font-size: 0.95rem; align-items: center; gap: 6px;">
-                <span>✅ 設定已儲存！下次開啟將自動接續上一次設定。</span>
-              </div>
+              <button id="btn-start-flashcard" class="btn-start-flashcard" type="button">
+                <span>🃏 考前翻牌複習</span>
+              </button>
             </div>
             <button id="btn-view-records-direct" class="tool-btn" style="background: transparent; border: none; color: #6366f1;">
               <span>📋 查看歷史測驗紀錄與錯題本 ➔</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 視圖 1.5: 考前隨機翻牌複習 (Flashcard) ================= -->
+      <section id="view-flashcard" class="view-screen">
+        <div class="fc-top-bar">
+          <div class="fc-meta-group">
+            <span id="fc-progress-text" class="quiz-progress-text">第 1 張 / 共 20 張</span>
+            <span id="fc-bank-badge" class="bank-badge">常用生字</span>
+            <span id="fc-unfamiliar-badge" class="fc-unfamiliar-badge">📌 還不熟: 0</span>
+          </div>
+          <div class="fc-top-actions">
+            <button id="btn-fc-shuffle" type="button" class="tool-btn">🔀 隨機洗牌</button>
+            <button id="btn-fc-back-start" type="button" class="tool-btn">⬅ 返回設定</button>
+          </div>
+        </div>
+
+        <!-- 3D 翻牌主舞台 -->
+        <div class="fc-stage">
+          <div id="fc-card" class="fc-card" role="button" tabindex="0" aria-label="翻牌查看生字">
+            <div class="fc-card-inner">
+              <!-- 正面：隱藏生字，先聽音回想 -->
+              <div class="fc-card-face fc-card-front">
+                <div class="fc-face-label">考前翻牌複習 · 正面（點擊翻牌）</div>
+                <div id="fc-front-index" class="fc-front-index">#1</div>
+                <div id="fc-front-char-count" class="fc-front-hint">共 2 個字 · 先聽發音回想怎麼寫</div>
+                <button id="btn-fc-play-front" type="button" class="btn-play-voice fc-voice-btn">
+                  <span>🔊 播放發音</span>
+                </button>
+                <div class="fc-tap-tip">👆 點擊卡片翻面看生字</div>
+              </div>
+
+              <!-- 背面：顯示大字楷體生字 -->
+              <div class="fc-card-face fc-card-back">
+                <div class="fc-face-label">標準國字 · 背面（點擊蓋牌）</div>
+                <div id="fc-word-display" class="fc-word-display">學校</div>
+                <button id="btn-fc-play-back" type="button" class="btn-play-voice fc-voice-btn">
+                  <span>🔊 再聽一次</span>
+                </button>
+                <div class="fc-tap-tip">👆 點擊卡片翻回正面</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 熟練度標記列 -->
+        <div class="fc-mark-bar">
+          <button id="btn-fc-mark-unfamiliar" type="button" class="fc-mark-btn unfamiliar">
+            <span>📌 還不熟，稍後再複習</span>
+          </button>
+          <button id="btn-fc-mark-known" type="button" class="fc-mark-btn known">
+            <span>✅ 記住了，下一張</span>
+          </button>
+        </div>
+
+        <!-- 翻牌導航列 -->
+        <div class="fc-nav-bar">
+          <button id="btn-fc-prev" type="button" class="btn-quiz-prev" disabled>
+            <span>⬅ 上一張</span>
+          </button>
+          <button id="btn-fc-flip" type="button" class="tool-btn fc-flip-btn">
+            <span>🔄 翻牌</span>
+          </button>
+          <button id="btn-fc-next" type="button" class="btn-quiz-next">
+            <span>下一張 ➔</span>
+          </button>
+        </div>
+
+        <!-- 完成與開始測驗面板 -->
+        <div id="fc-complete-panel" class="fc-complete-panel">
+          <div id="fc-complete-banner" class="fc-complete-banner" style="display: none;">
+            <div class="fc-complete-title">🎉 本輪翻牌複習完成！</div>
+            <div id="fc-complete-summary" class="fc-complete-summary">已完成全部生字複習，準備好就可以開始聽寫測驗囉！</div>
+          </div>
+          <div class="fc-complete-actions">
+            <button id="btn-fc-review-unfamiliar" type="button" class="tool-btn danger" style="display: none;">
+              <span>🔁 只複習「還不熟」字詞 (0)</span>
+            </button>
+            <button id="btn-fc-restart-shuffle" type="button" class="tool-btn">
+              <span>🔀 全部重新隨機翻牌</span>
+            </button>
+            <button id="btn-fc-go-exam" type="button" class="btn-start-exam fc-go-exam-btn">
+              <span>🚀 立即開始聽寫測驗</span>
             </button>
           </div>
         </div>
@@ -1931,10 +2321,10 @@ input:checked + .slider:before {
           <!-- 儲存設定按鈕 -->
           <div style="margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px;">
             <button id="btn-save-settings" class="btn-save-settings">
-              <span>💾 儲存這次設定</span>
+              <span>💾 儲存設定</span>
             </button>
             <div id="save-settings-msg" class="save-settings-msg">
-              <span>✅ 設定已成功儲存！下次開啟將自動接續上一次設定。</span>
+              <span>✅ 設定已成功儲存！下次開啟將自動保持此設定。</span>
             </div>
           </div>
         </div>
@@ -2964,6 +3354,18 @@ class ExamAppController {
     this.currentCanvases = [];
     this.timer = new QuizTimer();
 
+    // 考前翻牌複習狀態
+    this.flashcardState = {
+      bankName: '',
+      allWords: [],
+      cards: [],
+      currentIndex: 0,
+      isFlipped: false,
+      unfamiliarSet: new Set(),
+      reviewedSet: new Set(),
+      isCompleted: false
+    };
+
     this.initDOM();
     this.loadSettings();
     this.initTimerCallbacks();
@@ -2984,6 +3386,7 @@ class ExamAppController {
     this.navBtns = document.querySelectorAll('.nav-btn');
     this.views = {
       start: document.getElementById('view-start'),
+      flashcard: document.getElementById('view-flashcard'),
       quiz: document.getElementById('view-quiz'),
       review: document.getElementById('view-review'),
       grading: document.getElementById('view-grading'),
@@ -2999,9 +3402,31 @@ class ExamAppController {
     this.selectStartOrder = document.getElementById('start-order-select');
     this.selectStartTimer = document.getElementById('start-timer-select');
     this.btnStartExam = document.getElementById('btn-start-exam');
-    this.btnSaveStartSettings = document.getElementById('btn-save-start-settings');
-    this.saveStartSettingsMsg = document.getElementById('save-start-settings-msg');
+    this.btnStartFlashcard = document.getElementById('btn-start-flashcard');
     this.btnViewRecordsDirect = document.getElementById('btn-view-records-direct');
+
+    // 考前翻牌複習區 (Flashcard)
+    this.elFcProgress = document.getElementById('fc-progress-text');
+    this.elFcBankBadge = document.getElementById('fc-bank-badge');
+    this.elFcUnfamiliarBadge = document.getElementById('fc-unfamiliar-badge');
+    this.btnFcShuffle = document.getElementById('btn-fc-shuffle');
+    this.btnFcBackStart = document.getElementById('btn-fc-back-start');
+    this.elFcCard = document.getElementById('fc-card');
+    this.elFcFrontIndex = document.getElementById('fc-front-index');
+    this.elFcFrontCharCount = document.getElementById('fc-front-char-count');
+    this.btnFcPlayFront = document.getElementById('btn-fc-play-front');
+    this.elFcWordDisplay = document.getElementById('fc-word-display');
+    this.btnFcPlayBack = document.getElementById('btn-fc-play-back');
+    this.btnFcMarkUnfamiliar = document.getElementById('btn-fc-mark-unfamiliar');
+    this.btnFcMarkKnown = document.getElementById('btn-fc-mark-known');
+    this.btnFcPrev = document.getElementById('btn-fc-prev');
+    this.btnFcFlip = document.getElementById('btn-fc-flip');
+    this.btnFcNext = document.getElementById('btn-fc-next');
+    this.elFcCompleteBanner = document.getElementById('fc-complete-banner');
+    this.elFcCompleteSummary = document.getElementById('fc-complete-summary');
+    this.btnFcReviewUnfamiliar = document.getElementById('btn-fc-review-unfamiliar');
+    this.btnFcRestartShuffle = document.getElementById('btn-fc-restart-shuffle');
+    this.btnFcGoExam = document.getElementById('btn-fc-go-exam');
 
     // 聽寫作答區 (Quiz)
     this.elQuizProgress = document.getElementById('quiz-progress-text');
@@ -3147,49 +3572,6 @@ class ExamAppController {
     }
   }
 
-  /**
-   * 儲存測驗首頁 (view-start) 的題庫、題數、出題順序與計時模式設定
-   */
-  saveStartSettings(showAlert = false) {
-    if (this.selectStartBank && this.selectStartBank.value) {
-      bankManager.setActiveBank(this.selectStartBank.value);
-    }
-    if (this.selectStartCount) {
-      this.settings.defaultQuestionCount = this.selectStartCount.value;
-    }
-    if (this.selectStartOrder) {
-      this.settings.randomOrder = (this.selectStartOrder.value === 'random');
-    }
-    if (this.selectStartTimer) {
-      this.settings.timerMode = this.selectStartTimer.value;
-    }
-
-    this.saveSettings();
-
-    if (showAlert) {
-      sound.playSuccess();
-      if (this.btnSaveStartSettings) {
-        this.btnSaveStartSettings.innerHTML = '<span>✅ 設定已儲存！下次將接續此設定</span>';
-        this.btnSaveStartSettings.style.borderColor = '#10b981';
-        this.btnSaveStartSettings.style.color = '#059669';
-      }
-      if (this.saveStartSettingsMsg) {
-        this.saveStartSettingsMsg.style.display = 'inline-flex';
-      }
-      clearTimeout(this.startSaveMsgTimeout);
-      this.startSaveMsgTimeout = setTimeout(() => {
-        if (this.btnSaveStartSettings) {
-          this.btnSaveStartSettings.innerHTML = '<span>💾 儲存這次設定</span>';
-          this.btnSaveStartSettings.style.borderColor = '#6366f1';
-          this.btnSaveStartSettings.style.color = '#6366f1';
-        }
-        if (this.saveStartSettingsMsg) {
-          this.saveStartSettingsMsg.style.display = 'none';
-        }
-      }, 2500);
-    }
-  }
-
   applySettingsToUI() {
     let sizePx = '150px';
     if (this.settings.gridSize === 'compact') sizePx = '80px';
@@ -3299,27 +3681,127 @@ class ExamAppController {
     if (this.btnStartExam) {
       this.btnStartExam.addEventListener('click', () => {
         sound.playTap();
-        this.saveStartSettings(false);
         this.startNewExam();
       });
     }
-    if (this.btnSaveStartSettings) {
-      this.btnSaveStartSettings.addEventListener('click', () => {
-        this.saveStartSettings(true);
+    if (this.btnStartFlashcard) {
+      this.btnStartFlashcard.addEventListener('click', () => {
+        sound.playTap();
+        this.startFlashcardReview();
       });
     }
-    // 測驗首頁下拉選單變更時即時自動記憶
-    [this.selectStartBank, this.selectStartCount, this.selectStartOrder, this.selectStartTimer].forEach(el => {
-      if (el) {
-        el.addEventListener('change', () => {
-          this.saveStartSettings(false);
-        });
-      }
-    });
     if (this.btnViewRecordsDirect) {
       this.btnViewRecordsDirect.addEventListener('click', () => {
         sound.playTap();
         this.showRecordsScreen();
+      });
+    }
+
+    // 考前翻牌複習 (Flashcard)
+    if (this.elFcCard) {
+      this.elFcCard.addEventListener('click', () => {
+        this.toggleFlashcardFlip();
+      });
+      this.elFcCard.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.toggleFlashcardFlip();
+        }
+      });
+    }
+    if (this.btnFcFlip) {
+      this.btnFcFlip.addEventListener('click', () => {
+        this.toggleFlashcardFlip();
+      });
+    }
+    if (this.btnFcPlayFront) {
+      this.btnFcPlayFront.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.playFlashcardVoice();
+      });
+    }
+    if (this.btnFcPlayBack) {
+      this.btnFcPlayBack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.playFlashcardVoice();
+      });
+    }
+    if (this.btnFcPrev) {
+      this.btnFcPrev.addEventListener('click', () => {
+        sound.playTap();
+        if (this.flashcardState.currentIndex > 0) {
+          this.flashcardState.currentIndex -= 1;
+          this.flashcardState.isFlipped = false;
+          this.flashcardState.isCompleted = false;
+          this.resetFlashcardToFrontInstant();
+          this.renderFlashcard(true);
+        }
+      });
+    }
+    if (this.btnFcNext) {
+      this.btnFcNext.addEventListener('click', () => {
+        sound.playTap();
+        this.advanceFlashcard();
+      });
+    }
+    if (this.btnFcMarkUnfamiliar) {
+      this.btnFcMarkUnfamiliar.addEventListener('click', () => {
+        sound.playTap();
+        const word = this.flashcardState.cards[this.flashcardState.currentIndex];
+        if (!word) return;
+        if (this.flashcardState.unfamiliarSet.has(word)) {
+          this.flashcardState.unfamiliarSet.delete(word);
+        } else {
+          this.flashcardState.unfamiliarSet.add(word);
+        }
+        this.renderFlashcard(false);
+      });
+    }
+    if (this.btnFcMarkKnown) {
+      this.btnFcMarkKnown.addEventListener('click', () => {
+        sound.playTap();
+        const word = this.flashcardState.cards[this.flashcardState.currentIndex];
+        if (!word) return;
+        this.flashcardState.unfamiliarSet.delete(word);
+        this.flashcardState.reviewedSet.add(word);
+        this.advanceFlashcard();
+      });
+    }
+    if (this.btnFcShuffle) {
+      this.btnFcShuffle.addEventListener('click', () => {
+        sound.playTap();
+        this.reshuffleAllFlashcards();
+      });
+    }
+    if (this.btnFcRestartShuffle) {
+      this.btnFcRestartShuffle.addEventListener('click', () => {
+        sound.playTap();
+        this.reshuffleAllFlashcards();
+      });
+    }
+    if (this.btnFcReviewUnfamiliar) {
+      this.btnFcReviewUnfamiliar.addEventListener('click', () => {
+        sound.playTap();
+        const list = Array.from(this.flashcardState.unfamiliarSet);
+        if (list.length === 0) return;
+        this.flashcardState.cards = this.shuffleWords(list);
+        this.flashcardState.currentIndex = 0;
+        this.flashcardState.isFlipped = false;
+        this.flashcardState.isCompleted = false;
+        this.resetFlashcardToFrontInstant();
+        this.renderFlashcard(true);
+      });
+    }
+    if (this.btnFcBackStart) {
+      this.btnFcBackStart.addEventListener('click', () => {
+        sound.playTap();
+        this.showStartScreen();
+      });
+    }
+    if (this.btnFcGoExam) {
+      this.btnFcGoExam.addEventListener('click', () => {
+        sound.playTap();
+        this.startNewExam();
       });
     }
 
@@ -4349,6 +4831,186 @@ class ExamAppController {
       e.target.value = '';
     };
     reader.readAsText(file);
+  }
+
+  // ================= 考前隨機翻牌複習 (Flashcard) =================
+  shuffleWords(words) {
+    const arr = [...words];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  resetFlashcardToFrontInstant() {
+    if (this.elFcCard) {
+      this.elFcCard.classList.add('no-transition');
+      this.elFcCard.classList.remove('is-flipped');
+      if (this.elFcWordDisplay) {
+        this.elFcWordDisplay.textContent = '';
+      }
+      // 強制重排以確保無動畫立即回到正面
+      void this.elFcCard.offsetWidth;
+      this.elFcCard.classList.remove('no-transition');
+    } else if (this.elFcWordDisplay) {
+      this.elFcWordDisplay.textContent = '';
+    }
+  }
+
+  startFlashcardReview() {
+    const bankId = this.selectStartBank ? this.selectStartBank.value : null;
+    if (bankId) bankManager.setActiveBank(bankId);
+    const bank = bankManager.getActiveBank();
+
+    if (!bank || !bank.words || bank.words.length === 0) {
+      alert('選擇的題庫沒有生字，請先至「題庫管理」新增生字詞語！');
+      this.showBanksScreen();
+      return;
+    }
+
+    this.flashcardState = {
+      bankName: bank.name,
+      allWords: [...bank.words],
+      cards: this.shuffleWords(bank.words),
+      currentIndex: 0,
+      isFlipped: false,
+      unfamiliarSet: new Set(),
+      reviewedSet: new Set(),
+      isCompleted: false
+    };
+
+    this.switchView('flashcard');
+    this.resetFlashcardToFrontInstant();
+    this.renderFlashcard(true);
+  }
+
+  reshuffleAllFlashcards() {
+    if (!this.flashcardState.allWords || this.flashcardState.allWords.length === 0) return;
+    this.flashcardState.cards = this.shuffleWords(this.flashcardState.allWords);
+    this.flashcardState.currentIndex = 0;
+    this.flashcardState.isFlipped = false;
+    this.flashcardState.isCompleted = false;
+    this.resetFlashcardToFrontInstant();
+    this.renderFlashcard(true);
+  }
+
+  toggleFlashcardFlip() {
+    sound.playTap();
+    this.flashcardState.isFlipped = !this.flashcardState.isFlipped;
+    if (this.flashcardState.isFlipped && this.elFcWordDisplay) {
+      const word = this.flashcardState.cards[this.flashcardState.currentIndex] || '';
+      this.elFcWordDisplay.textContent = word;
+    }
+    if (this.elFcCard) {
+      this.elFcCard.classList.toggle('is-flipped', this.flashcardState.isFlipped);
+    }
+  }
+
+  advanceFlashcard() {
+    const total = this.flashcardState.cards.length;
+    if (total === 0) return;
+    const currentWord = this.flashcardState.cards[this.flashcardState.currentIndex];
+    if (currentWord) {
+      this.flashcardState.reviewedSet.add(currentWord);
+    }
+
+    if (this.flashcardState.currentIndex < total - 1) {
+      this.flashcardState.currentIndex += 1;
+      this.flashcardState.isFlipped = false;
+      this.flashcardState.isCompleted = false;
+      this.resetFlashcardToFrontInstant();
+      this.renderFlashcard(true);
+    } else {
+      this.flashcardState.isCompleted = true;
+      sound.playSuccess();
+      this.renderFlashcard(false);
+    }
+  }
+
+  playFlashcardVoice() {
+    const word = this.flashcardState.cards[this.flashcardState.currentIndex];
+    if (!word) return;
+
+    this.btnFcPlayFront?.classList.add('speaking');
+    this.btnFcPlayBack?.classList.add('speaking');
+    speech.speak(
+      word,
+      () => {
+        this.btnFcPlayFront?.classList.add('speaking');
+        this.btnFcPlayBack?.classList.add('speaking');
+      },
+      () => {
+        this.btnFcPlayFront?.classList.remove('speaking');
+        this.btnFcPlayBack?.classList.remove('speaking');
+      }
+    );
+  }
+
+  renderFlashcard(autoSpeak = false) {
+    const state = this.flashcardState;
+    const total = state.cards.length;
+    if (total === 0) return;
+
+    const word = state.cards[state.currentIndex];
+    const unfamiliarCount = state.unfamiliarSet.size;
+    const isUnfamiliar = state.unfamiliarSet.has(word);
+
+    if (this.elFcCard) {
+      this.elFcCard.classList.toggle('is-flipped', state.isFlipped);
+    }
+    if (this.elFcProgress) {
+      this.elFcProgress.textContent = `第 ${state.currentIndex + 1} 張 / 共 ${total} 張`;
+    }
+    if (this.elFcBankBadge) {
+      this.elFcBankBadge.textContent = state.bankName;
+    }
+    if (this.elFcUnfamiliarBadge) {
+      this.elFcUnfamiliarBadge.textContent = `📌 還不熟: ${unfamiliarCount}`;
+    }
+    if (this.elFcFrontIndex) {
+      this.elFcFrontIndex.textContent = `#${state.currentIndex + 1}`;
+    }
+    if (this.elFcFrontCharCount) {
+      this.elFcFrontCharCount.textContent = `共 ${word.length} 個字 · 先聽發音回想怎麼寫`;
+    }
+    if (this.elFcWordDisplay) {
+      this.elFcWordDisplay.textContent = state.isFlipped ? word : '';
+    }
+    if (this.btnFcMarkUnfamiliar) {
+      this.btnFcMarkUnfamiliar.classList.toggle('active', isUnfamiliar);
+      this.btnFcMarkUnfamiliar.innerHTML = isUnfamiliar
+        ? '<span>📌 已標記「還不熟」（點擊取消）</span>'
+        : '<span>📌 還不熟，稍後再複習</span>';
+    }
+    if (this.btnFcPrev) {
+      this.btnFcPrev.disabled = (state.currentIndex === 0);
+    }
+    if (this.btnFcNext) {
+      this.btnFcNext.innerHTML = (state.currentIndex === total - 1)
+        ? '<span>完成複習 ✔</span>'
+        : '<span>下一張 ➔</span>';
+    }
+    if (this.btnFcReviewUnfamiliar) {
+      if (unfamiliarCount > 0) {
+        this.btnFcReviewUnfamiliar.style.display = 'inline-flex';
+        this.btnFcReviewUnfamiliar.innerHTML = `<span>🔁 只複習「還不熟」字詞 (${unfamiliarCount})</span>`;
+      } else {
+        this.btnFcReviewUnfamiliar.style.display = 'none';
+      }
+    }
+    if (this.elFcCompleteBanner) {
+      this.elFcCompleteBanner.style.display = state.isCompleted ? 'block' : 'none';
+      if (state.isCompleted && this.elFcCompleteSummary) {
+        this.elFcCompleteSummary.textContent = unfamiliarCount > 0
+          ? `本輪共複習 ${total} 個字詞，其中 ${unfamiliarCount} 個標記為「還不熟」，建議再複習一次後開始測驗！`
+          : `太棒了！本輪全部 ${total} 個字詞都複習完畢，準備好就可以直接開始聽寫測驗囉！`;
+      }
+    }
+
+    if (autoSpeak) {
+      this.playFlashcardVoice();
+    }
   }
 }
 
